@@ -118,8 +118,15 @@ def search(
 
     normalized_model = model.lower()
     if normalized_model in DUAL_MODELS:
-        bm25_result = search_documents(es_client, query_text, "bm25", top_k=top_k)
-        lm_result = search_documents(es_client, query_text, "lm_dirichlet", top_k=top_k)
+        try:
+            bm25_result = search_documents(
+                es_client, query_text, "bm25", top_k=top_k
+            )
+            lm_result = search_documents(
+                es_client, query_text, "lm_dirichlet", top_k=top_k
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
         return {
             "query": q,
             "model": "both",
