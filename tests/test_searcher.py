@@ -1,6 +1,8 @@
 from collections import UserDict
 from unittest.mock import MagicMock
 
+import pytest
+
 from backend.app.api.schemas import SearchResultItem
 from backend.app.engine.searcher import (
     _extract_hits,
@@ -9,6 +11,91 @@ from backend.app.engine.searcher import (
     format_search_hit,
     search_documents,
 )
+
+
+class FakeMappingResponse:
+    """Minimal stand-in for an elasticsearch-py indices.get_mapping response."""
+
+    def __init__(self, body):
+        self.body = body
+
+    def get(self, key, default=None):
+        return self.body.get(key, default)
+
+
+def _custom_mapping_response(with_lm_fields: bool) -> FakeMappingResponse:
+    """Build a wisata_custom mapping with or without the .lm sub-fields."""
+    title = {"type": "text", "analyzer": "whitespace"}
+    content = {"type": "text", "analyzer": "whitespace"}
+    if with_lm_fields:
+        lm = {"type": "text", "analyzer": "whitespace"}
+        title["fields"] = {"lm": lm}
+        content["fields"] = {"lm": dict(lm)}
+    return FakeMappingResponse(
+        {
+            "wisata_custom": {
+                "mappings": {
+                    "properties": {
+                        "title": title,
+                        "content_preprocessed": content,
+                    }
+                }
+            }
+        }
+    )
+
+
+def _single_hit_response() -> dict:
+    return {
+        "hits": {
+            "total": {"value": 1, "relation": "eq"},
+            "hits": [
+                {
+                    "_id": "wisata_001",
+                    "_score": 2.5,
+                    "_source": {"title": "Pantai Kuta", "content": "pasir putih"},
+                }
+            ],
+        }
+    }
+
+
+def test_search_documents_lm_raises_on_stale_mapping():
+    """A mapping without .lm sub-fields would silently return zero hits."""
+    es_client = MagicMock()
+    es_client.indices.get_mapping.return_value = _custom_mapping_response(
+        with_lm_fields=False
+    )
+
+    with pytest.raises(ValueError, match="seed --recreate"):
+        search_documents(es_client, "pantai", "lm_dirichlet", top_k=3)
+
+    es_client.search.assert_not_called()
+
+
+def test_search_documents_lm_runs_when_mapping_has_lm_fields():
+    es_client = MagicMock()
+    es_client.indices.get_mapping.return_value = _custom_mapping_response(
+        with_lm_fields=True
+    )
+    es_client.search.return_value = _single_hit_response()
+
+    result = search_documents(es_client, "pantai", "lm_dirichlet", top_k=3)
+
+    assert result["total"] == 1
+    assert result["results"][0]["doc_id"] == "wisata_001"
+
+
+def test_search_documents_fail_open_when_mapping_unreadable():
+    """Unreadable mappings must not block searches (mock clients, outages)."""
+    es_client = MagicMock()
+    es_client.indices.get_mapping.side_effect = RuntimeError("mapping read failed")
+    es_client.search.return_value = _single_hit_response()
+
+    result = search_documents(es_client, "pantai", "lm_dirichlet", top_k=3)
+
+    assert result["total"] == 1
+    assert result["results"][0]["doc_id"] == "wisata_001"
 
 
 class FakeObjectApiResponse:

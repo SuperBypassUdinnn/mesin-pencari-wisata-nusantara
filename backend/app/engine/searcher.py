@@ -153,6 +153,40 @@ def _total_hits(response: Any) -> int:
     return int(total or 0)
 
 
+def _mapping_properties(es_client, index_name: str) -> dict:
+    """Return the index mapping properties, or {} when the mapping is unreadable."""
+    try:
+        payload = _response_body(es_client.indices.get_mapping(index=index_name))
+        mappings = payload.get(index_name, {}).get("mappings", {})
+        properties = mappings.get("properties", {})
+        return properties if isinstance(properties, dict) else {}
+    except Exception:
+        return {}
+
+
+def _missing_search_fields(es_client, index_name: str, fields: List[str]) -> List[str]:
+    """Return dotted sub-fields from `fields` that the index mapping does not define.
+
+    Elasticsearch silently matches nothing for multi_match fields that do not
+    exist in the mapping, so a searcher/index version mismatch shows up as an
+    empty result set instead of an error. The guard fails open: when the
+    mapping cannot be read, nothing is reported missing.
+    """
+    dotted = [field for field in fields if "." in field]
+    if not dotted:
+        return []
+    properties = _mapping_properties(es_client, index_name)
+    if not properties:
+        return []
+    missing = []
+    for field in dotted:
+        base, sub_field = field.split(".", 1)
+        defined = properties.get(base, {}).get("fields", {})
+        if sub_field not in defined:
+            missing.append(field)
+    return missing
+
+
 def _extract_snippet(highlight: dict, source: dict) -> str:
     """Return the first highlighted fragment, falling back to raw content."""
     if isinstance(highlight, dict):
@@ -222,6 +256,16 @@ def search_documents(
 
     request = build_search_query(effective_query, model, top_k=top_k)
     body = request["body"]
+
+    missing_fields = _missing_search_fields(
+        es_client, index_name, body["query"]["multi_match"]["fields"]
+    )
+    if missing_fields:
+        raise ValueError(
+            f"Index '{index_name}' is missing the field(s) {', '.join(missing_fields)} "
+            f"required by the '{model}' model. Rebuild the indexes with: "
+            f"python -m backend.app.engine.seed --recreate"
+        )
 
     start_time = time.perf_counter()
     response = es_client.search(index=index_name, body=body)
