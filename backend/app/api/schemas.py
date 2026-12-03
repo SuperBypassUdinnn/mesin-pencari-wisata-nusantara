@@ -15,6 +15,10 @@ from pydantic import BaseModel, Field
 class SearchResultItem(BaseModel):
     """A single ranked search result returned to the client."""
 
+    doc_id: str = Field(
+        default="",
+        description="Stable corpus document identifier used for relevance feedback",
+    )
     rank: int = Field(description="1-based position in the result list")
     score: Optional[float] = Field(default=None, description="Retrieval score from the engine")
     title: str = Field(default="", description="Document title")
