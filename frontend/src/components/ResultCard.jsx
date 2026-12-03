@@ -1,5 +1,5 @@
 import { ExternalLink, ThumbsDown, ThumbsUp } from 'lucide-react'
-import HighlightedSnippet from './HighlightedSnippet.jsx'
+import HighlightedSnippet from './HighLightedSnippet.jsx'
 
 function formatScore(value) {
   const parsed = Number(value)
