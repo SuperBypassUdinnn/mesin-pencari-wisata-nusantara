@@ -63,6 +63,40 @@ def test_search_endpoint(mock_get_es):
 
 
 @patch("backend.app.api.routes.get_es_client")
+@patch("backend.app.api.routes.search_documents")
+def test_search_endpoint_dual_maps_stale_mapping_error(mock_search, mock_get_es):
+    """The split view must surface a stale-index error, not drop hits silently."""
+    mock_get_es.return_value = MagicMock()
+    mock_search.side_effect = ValueError(
+        "Index 'wisata_custom' is missing the field(s) title.lm, "
+        "content_preprocessed.lm required by the 'lm_dirichlet' model. "
+        "Rebuild the indexes with: python -m backend.app.engine.seed --recreate"
+    )
+
+    response = client.get("/api/search?q=pantai&model=both")
+
+    assert response.status_code == 400
+    assert "seed --recreate" in response.json()["detail"]
+
+
+@patch("backend.app.api.routes.get_es_client")
+@patch("backend.app.api.routes.search_documents")
+def test_search_endpoint_single_maps_stale_mapping_error(mock_search, mock_get_es):
+    """The single-model path surfaces the same stale-index remedy."""
+    mock_get_es.return_value = MagicMock()
+    mock_search.side_effect = ValueError(
+        "Index 'wisata_custom' is missing the field(s) title.lm required by the "
+        "'lm_dirichlet' model. Rebuild the indexes with: "
+        "python -m backend.app.engine.seed --recreate"
+    )
+
+    response = client.get("/api/search?q=pantai&model=lm_dirichlet")
+
+    assert response.status_code == 400
+    assert "seed --recreate" in response.json()["detail"]
+
+
+@patch("backend.app.api.routes.get_es_client")
 @patch("backend.app.api.routes.expand_query")
 @patch("backend.app.api.routes.search_documents")
 def test_search_endpoint_with_expansion(mock_search, mock_expand, mock_get_es):
