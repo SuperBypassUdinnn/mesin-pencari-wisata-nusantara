@@ -13,14 +13,14 @@ retrieval results across three retrieval models:
 
 Provides search_documents() which handles query preprocessing for
 wisata_custom, server latency measurement in milliseconds, hit formatting with
-rank, score, title, snippet, metadata badges, and URL, plus snippet fallback
-to the raw content when Elasticsearch returns no highlight.
+doc_id, rank, score, title, snippet, metadata badges, and URL, plus snippet
+fallback to the raw content when Elasticsearch returns no highlight.
 """
 
 from __future__ import annotations
 
 import time
-from typing import Dict, List
+from typing import Any, List
 
 from backend.app.engine.preprocessor import preprocess_text
 
@@ -102,22 +102,38 @@ def build_search_query(query_text: str, model: str, top_k: int = 10) -> dict:
     return {"index": index_name, "body": body}
 
 
-def _extract_hits(response: dict) -> List[dict]:
+def _response_body(response: Any) -> dict:
+    """Return the decoded body of an Elasticsearch response.
+
+    elasticsearch-py 8.x/9.x return ObjectApiResponse, which is not a dict
+    subclass but exposes the decoded payload on .body and supports dict().
+    """
+    if isinstance(response, dict):
+        return response
+    body = getattr(response, "body", None)
+    if isinstance(body, dict):
+        return body
+    try:
+        converted = dict(response)
+    except (TypeError, ValueError):
+        return {}
+    return converted if isinstance(converted, dict) else {}
+
+
+def _extract_hits(response: Any) -> List[dict]:
     """Extract the hit list from an Elasticsearch search response."""
-    if not isinstance(response, dict):
-        return []
-    hits_wrapper = response.get("hits", {})
+    payload = _response_body(response)
+    hits_wrapper = payload.get("hits", {})
     if not isinstance(hits_wrapper, dict):
         return []
     hits = hits_wrapper.get("hits", [])
     return hits if isinstance(hits, list) else []
 
 
-def _total_hits(response: dict) -> int:
-    """Read the total hit count, tolerant of ES 7.x dict and ES 8.x int forms."""
-    if not isinstance(response, dict):
-        return 0
-    hits_wrapper = response.get("hits", {})
+def _total_hits(response: Any) -> int:
+    """Read the total hit count, tolerant of ES 7.x int and ES 8.x/9.x dict forms."""
+    payload = _response_body(response)
+    hits_wrapper = payload.get("hits", {})
     if not isinstance(hits_wrapper, dict):
         return 0
     total = hits_wrapper.get("total", 0)
@@ -141,7 +157,7 @@ def _extract_snippet(highlight: dict, source: dict) -> str:
 def format_search_hit(hit: dict, rank: int) -> dict:
     """Format a single Elasticsearch hit into a ranked result dict.
 
-    Keys: rank, score, title, snippet, url, badges (source, location,
+    Keys: doc_id, rank, score, title, snippet, url, badges (source, location,
     category). The snippet comes from the highlight fragment when available,
     otherwise from a fallback slice of the document content.
     """
@@ -155,6 +171,7 @@ def format_search_hit(hit: dict, rank: int) -> dict:
         highlight = {}
 
     return {
+        "doc_id": hit.get("_id") or source.get("doc_id") or "",
         "rank": rank,
         "score": hit.get("_score"),
         "title": source.get("title", ""),

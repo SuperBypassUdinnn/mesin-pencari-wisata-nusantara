@@ -1,13 +1,17 @@
-"""Crawler package for Indonesian tourism vertical search engine."""
+"""Crawler package for the Indonesian tourism vertical search engine."""
 
+from crawler.spiders import (
+    SPIDER_CLASSES,
+    AnekaTempatWisataSpider,
+    IndonesiaTravelSpider,
+    NativeIndonesiaSpider,
+)
 from crawler.spiders.base_spider import BaseSpider
-from crawler.spiders.nativeindonesia import NativeIndonesiaSpider
-from crawler.spiders.indonesiatravel import IndonesiaTravelSpider
-from crawler.spiders.wisato import WisatoSpider
 
 __all__ = [
+    "SPIDER_CLASSES",
+    "AnekaTempatWisataSpider",
     "BaseSpider",
-    "NativeIndonesiaSpider",
     "IndonesiaTravelSpider",
-    "WisatoSpider",
+    "NativeIndonesiaSpider",
 ]

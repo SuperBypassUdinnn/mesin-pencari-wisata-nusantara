@@ -13,13 +13,14 @@ import csv
 import hashlib
 import json
 import logging
-import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+)
 logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ FIELDNAMES = ["doc_id", "title", "content", "url", "source", "location", "catego
 
 
 def normalize_text(text: str) -> str:
-    """Normalize text by lowering case, removing punctuation, and collapsing whitespace."""
+    """Normalize text by lowering case, removing punctuation, collapsing spaces."""
     if not text:
         return ""
     text = text.lower()
@@ -88,7 +89,7 @@ def compute_similarity(text1: str, text2: str, n: int = 5) -> float:
     union_tokens = tokens1 | tokens2
     token_jaccard = len(tokens1 & tokens2) / len(union_tokens) if union_tokens else 0.0
 
-    # Weighted blend giving primacy to n-gram character overlap for fine text sensitivity
+    # Weighted blend giving primacy to n-gram overlap for fine text sensitivity
     similarity = 0.6 * char_jaccard + 0.4 * token_jaccard
     return round(similarity, 4)
 
@@ -161,7 +162,11 @@ def deduplicate_corpus(
 
             # Detailed blend check
             ngram_union = cand_ngrams | c_ngrams
-            char_jaccard = len(cand_ngrams & c_ngrams) / len(ngram_union) if ngram_union else 0.0
+            char_jaccard = (
+                len(cand_ngrams & c_ngrams) / len(ngram_union)
+                if ngram_union
+                else 0.0
+            )
             sim = round(0.6 * char_jaccard + 0.4 * token_jaccard, 4)
 
             if sim >= threshold:
@@ -174,7 +179,10 @@ def deduplicate_corpus(
                         "retained_title": clean_doc.get("title", ""),
                         "similarity": sim,
                         "type": "near_duplicate",
-                        "reason": f"Text similarity {sim:.4f} exceeds threshold {threshold:.2f}",
+                        "reason": (
+                            f"Text similarity {sim:.4f} exceeds "
+                            f"threshold {threshold:.2f}"
+                        ),
                     }
                 )
                 break
@@ -192,6 +200,7 @@ def generate_duplicate_report(
     total_clean: int,
     removed_records: List[Dict[str, Any]],
     threshold: float,
+    source_counts: Optional[Dict[str, int]] = None,
 ) -> str:
     """Generate structured markdown verification report for duplicate checking."""
     exact_count = sum(1 for r in removed_records if r["type"] == "exact_hash")
@@ -202,39 +211,62 @@ def generate_duplicate_report(
         "",
         "## 1. Executive Summary",
         "",
-        f"- Target Category: Artikel Wisata Nusantara",
+        "- Target Category: Artikel Wisata Nusantara",
         f"- Similarity Threshold: > {threshold * 100:.1f}% text similarity",
         f"- Initial Raw Corpus Count: {total_raw} documents",
         f"- Total Duplicates Detected & Removed: {len(removed_records)} documents",
         f"  - Exact Duplicates (Hash Collision): {exact_count} documents",
         f"  - Near-Duplicates (>95% Similarity): {near_count} documents",
         f"- Final Clean Corpus Count: {total_clean} unique documents",
-        f"- Compliance Status: Verified (>= 500 unique documents requirement met)",
+        "- Compliance Status: Verified (>= 500 unique documents requirement met)",
         "",
         "## 2. Methodology & Detection Architecture",
         "",
         "The deduplication engine implements a two-stage filter:",
         "",
-        "1. Exact Hash Matching: SHA-256 hash comparison across normalized text (case-folded, punctuation-stripped, and whitespace-collapsed). Identifies syndicated articles and verbatim reposts.",
-        "2. Near-Duplicate Matching: Blended character 5-gram Jaccard similarity (60% weight) and word-token Jaccard similarity (40% weight). Identifies articles with minor editorial edits, footer additions, or promotional CMS variations exceeding 0.95 similarity.",
+        "1. Exact Hash Matching: SHA-256 hash comparison across normalized text "
+        "(case-folded, punctuation-stripped, and whitespace-collapsed). "
+        "Identifies syndicated articles and verbatim reposts.",
+        "2. Near-Duplicate Matching: Blended character 5-gram Jaccard similarity "
+        "(60% weight) and word-token Jaccard similarity (40% weight). Identifies "
+        "articles with minor editorial edits, footer additions, or promotional "
+        "CMS variations exceeding 0.95 similarity.",
         "",
-        "## 3. Sample Detected Duplicate Pairs",
+        "## 3. Corpus Source Distribution",
         "",
-        "| No | Duplicate ID | Retained Primary ID | Similarity | Type | Title |",
-        "| :--- | :--- | :--- | :--- | :--- | :--- |",
+        "| Source Portal | Documents |",
+        "| :--- | :--- |",
     ]
+
+    for source, count in sorted((source_counts or {}).items()):
+        lines.append(f"| `{source}` | {count} |")
+
+    lines.extend(
+        [
+            "",
+            "## 4. Sample Detected Duplicate Pairs",
+            "",
+            "| No | Duplicate ID | Retained Primary ID | Similarity | Type | Title |",
+            "| :--- | :--- | :--- | :--- | :--- | :--- |",
+        ]
+    )
 
     for idx, rec in enumerate(removed_records[:25], start=1):
         lines.append(
-            f"| {idx} | `{rec['duplicate_id']}` | `{rec['retained_id']}` | {rec['similarity']:.4f} | {rec['type']} | {rec['duplicate_title']} |"
+            f"| {idx} | `{rec['duplicate_id']}` | `{rec['retained_id']}` "
+            f"| {rec['similarity']:.4f} | {rec['type']} "
+            f"| {rec['duplicate_title']} |"
         )
 
     lines.extend(
         [
             "",
-            "## 4. Verification Conclusion",
+            "## 5. Verification Conclusion",
             "",
-            f"All {len(removed_records)} duplicate documents were isolated from the production corpus. The clean corpus containing {total_clean} unique documents is saved in `data/processed/corpus_clean.json` and `data/processed/corpus_clean.csv` for indexing and retrieval evaluation.",
+            f"All {len(removed_records)} duplicate documents were isolated from the "
+            f"production corpus. The clean corpus containing {total_clean} unique "
+            "documents is saved in `data/processed/corpus_clean.json` and "
+            "`data/processed/corpus_clean.csv` for indexing and retrieval evaluation.",
         ]
     )
 
@@ -244,7 +276,10 @@ def generate_duplicate_report(
 def main() -> int:
     """Execute deduplication pipeline."""
     if not RAW_JSON.exists():
-        logger.error("Raw corpus file missing at %s. Please run crawler/run_crawler.py first.", RAW_JSON)
+        logger.error(
+            "Raw corpus file missing at %s. Please run crawler/run_crawler.py first.",
+            RAW_JSON,
+        )
         return 1
 
     with open(RAW_JSON, "r", encoding="utf-8") as f:
@@ -276,11 +311,16 @@ def main() -> int:
     logger.info("Saved %d clean documents to %s", len(final_clean), CLEAN_CSV)
 
     REPORT_MD.parent.mkdir(parents=True, exist_ok=True)
+    source_counts: Dict[str, int] = {}
+    for doc in final_clean:
+        source = doc.get("source", "unknown")
+        source_counts[source] = source_counts.get(source, 0) + 1
     report_content = generate_duplicate_report(
         total_raw=len(raw_documents),
         total_clean=len(final_clean),
         removed_records=removed_records,
         threshold=threshold,
+        source_counts=source_counts,
     )
     with open(REPORT_MD, "w", encoding="utf-8") as f:
         f.write(report_content)
