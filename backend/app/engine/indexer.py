@@ -90,6 +90,18 @@ def get_index_mappings() -> Dict[str, dict]:
                         }
                     },
                 },
+                "title_preprocessed": {
+                    "type": "text",
+                    "analyzer": "whitespace",
+                    "similarity": "custom_bm25",
+                    "fields": {
+                        "lm": {
+                            "type": "text",
+                            "analyzer": "whitespace",
+                            "similarity": "custom_lm_dirichlet",
+                        }
+                    },
+                },
                 "content_preprocessed": {
                     "type": "text",
                     "analyzer": "whitespace",
@@ -175,6 +187,10 @@ def build_bulk_actions(docs: List[dict]) -> List[dict]:
         content_preprocessed = preprocess_text(content)
 
         custom_source = dict(doc)
+        # Queries are preprocessed (lowercased, stemmed), so the raw title's
+        # capitalization never matches them. Title is indexed preprocessed as
+        # well; the raw title stays in _source for display.
+        custom_source["title_preprocessed"] = preprocess_text(doc.get("title", ""))
         custom_source["content_preprocessed"] = content_preprocessed
         actions.append(
             {

@@ -77,7 +77,7 @@ def build_search_query(query_text: str, model: str, top_k: int = 10) -> dict:
     Returns a dict with "index" (target index name) and "body" (request body
     suitable for es_client.search(index=..., body=...)).
 
-    For bm25 the query runs on wisata_custom against title and
+    For bm25 the query runs on wisata_custom against title_preprocessed and
     content_preprocessed (custom_bm25). For lm_dirichlet it targets the .lm
     sub-fields on wisata_custom (custom_lm_dirichlet). For baseline it runs on
     wisata_baseline against raw title and content.
@@ -86,10 +86,10 @@ def build_search_query(query_text: str, model: str, top_k: int = 10) -> dict:
     normalized = model.lower()
 
     if normalized == MODEL_LM_DIRICHLET:
-        search_fields = ["title.lm", "content_preprocessed.lm"]
-        highlight_fields = ["title", "content_preprocessed"]
+        search_fields = ["title_preprocessed.lm", "content_preprocessed.lm"]
+        highlight_fields = ["title_preprocessed", "content_preprocessed"]
     elif index_name == INDEX_CUSTOM:
-        search_fields = ["title", "content_preprocessed"]
+        search_fields = ["title_preprocessed", "content_preprocessed"]
         highlight_fields = search_fields
     else:
         search_fields = ["title", "content"]

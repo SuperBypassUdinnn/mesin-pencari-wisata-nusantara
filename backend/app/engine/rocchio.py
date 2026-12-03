@@ -149,7 +149,7 @@ def build_rocchio_elasticsearch_query(
                     {
                         "multi_match": {
                             "query": base_query,
-                            "fields": ["title", "content_preprocessed"],
+                            "fields": ["title_preprocessed", "content_preprocessed"],
                         }
                     }
                 ],

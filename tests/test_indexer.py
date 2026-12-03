@@ -7,6 +7,7 @@ from backend.app.engine.indexer import (
     index_documents,
     get_posting_list,
 )
+from backend.app.engine.preprocessor import preprocess_text
 
 def test_index_mappings_configuration():
     mappings = get_index_mappings()
@@ -25,6 +26,11 @@ def test_index_mappings_configuration():
         == "custom_lm_dirichlet"
     )
     assert custom_props["title"]["fields"]["lm"]["similarity"] == "custom_lm_dirichlet"
+    assert custom_props["title_preprocessed"]["similarity"] == "custom_bm25"
+    assert (
+        custom_props["title_preprocessed"]["fields"]["lm"]["similarity"]
+        == "custom_lm_dirichlet"
+    )
 
 def test_build_bulk_actions():
     sample_doc = {
@@ -40,6 +46,11 @@ def test_build_bulk_actions():
     assert len(actions) == 2  # One for wisata_custom, one for wisata_baseline
     assert actions[0]["_index"] == "wisata_custom"
     assert "content_preprocessed" in actions[0]["_source"]
+    # Titles must be indexed preprocessed so stemmed lowercase queries match.
+    assert actions[0]["_source"]["title_preprocessed"] == preprocess_text(
+        sample_doc["title"]
+    )
+    assert actions[0]["_source"]["title"] == sample_doc["title"]
     assert actions[1]["_index"] == "wisata_baseline"
     assert "content" in actions[1]["_source"]
 

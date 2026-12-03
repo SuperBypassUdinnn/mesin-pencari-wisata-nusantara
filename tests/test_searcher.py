@@ -26,10 +26,12 @@ class FakeMappingResponse:
 def _custom_mapping_response(with_lm_fields: bool) -> FakeMappingResponse:
     """Build a wisata_custom mapping with or without the .lm sub-fields."""
     title = {"type": "text", "analyzer": "whitespace"}
+    title_pre = {"type": "text", "analyzer": "whitespace"}
     content = {"type": "text", "analyzer": "whitespace"}
     if with_lm_fields:
         lm = {"type": "text", "analyzer": "whitespace"}
-        title["fields"] = {"lm": lm}
+        title["fields"] = {"lm": dict(lm)}
+        title_pre["fields"] = {"lm": dict(lm)}
         content["fields"] = {"lm": dict(lm)}
     return FakeMappingResponse(
         {
@@ -37,6 +39,7 @@ def _custom_mapping_response(with_lm_fields: bool) -> FakeMappingResponse:
                 "mappings": {
                     "properties": {
                         "title": title,
+                        "title_preprocessed": title_pre,
                         "content_preprocessed": content,
                     }
                 }
@@ -115,14 +118,14 @@ def test_build_search_query_bm25_vs_lm_vs_baseline():
     q_bm25 = build_search_query(query_text="pantai pasir putih", model="bm25", top_k=10)
     assert q_bm25["index"] == "wisata_custom"
     assert q_bm25["body"]["query"]["multi_match"]["fields"] == [
-        "title",
+        "title_preprocessed",
         "content_preprocessed",
     ]
 
     q_lm = build_search_query(query_text="pantai pasir putih", model="lm_dirichlet", top_k=10)
     assert q_lm["index"] == "wisata_custom"
     assert q_lm["body"]["query"]["multi_match"]["fields"] == [
-        "title.lm",
+        "title_preprocessed.lm",
         "content_preprocessed.lm",
     ]
 
