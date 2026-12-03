@@ -4,8 +4,9 @@ These tests exercise the API layer with mocked Elasticsearch and mocked engine
 functions so they run deterministically without a live search cluster.
 """
 
+from unittest.mock import MagicMock, patch
+
 from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
 
 from backend.app.main import app
 
@@ -150,6 +151,67 @@ def test_rocchio_feedback_endpoint(mock_compute_rocchio, mock_get_es):
     assert data["original_query"] == "pantai bali"
     assert data["weights"] == {"pantai": 1.0, "bali": 0.8}
     mock_compute_rocchio.assert_called_once()
+
+
+class FakeObjectApiResponse:
+    """Minimal stand-in for elasticsearch-py 8.x/9.x ObjectApiResponse."""
+
+    def __init__(self, body):
+        self.body = body
+
+    def get(self, key, default=None):
+        return self.body.get(key, default)
+
+    def __getitem__(self, key):
+        return self.body[key]
+
+
+@patch("backend.app.api.routes.get_es_client")
+@patch("backend.app.api.routes.compute_rocchio_query")
+def test_rocchio_feedback_reads_object_api_response(mock_compute_rocchio, mock_get_es):
+    """Regression: ObjectApiResponse is not a dict, so Rocchio hits must survive."""
+    payload = {
+        "hits": {
+            "total": {"value": 1, "relation": "eq"},
+            "hits": [
+                {
+                    "_id": "doc_pantai_kuta",
+                    "_score": 4.2,
+                    "_source": {
+                        "doc_id": "doc_pantai_kuta",
+                        "title": "Pantai Kuta",
+                        "content": "Pasir putih di Bali dengan ombak yang ramah.",
+                        "url": "https://example.com/kuta",
+                        "source": "nativeindonesia",
+                        "location": "Bali",
+                        "category": "Wisata Bahari",
+                    },
+                }
+            ],
+        }
+    }
+    mock_get_es.return_value = MagicMock()
+    mock_get_es.return_value.search.return_value = FakeObjectApiResponse(payload)
+    mock_compute_rocchio.return_value = {
+        "original_query": "pantai bali",
+        "weights": {"pantai": 1.0},
+        "elasticsearch_query": {
+            "index": "wisata_custom",
+            "body": {"query": {"bool": {}}, "size": 10},
+        },
+    }
+
+    response = client.post(
+        "/api/feedback/rocchio",
+        json={"query": "pantai bali", "relevant_doc_ids": ["doc_pantai_kuta"]},
+    )
+
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert len(results) == 1
+    assert results[0]["doc_id"] == "doc_pantai_kuta"
+    assert results[0]["title"] == "Pantai Kuta"
+    assert results[0]["rank"] == 1
 
 
 @patch("backend.app.api.routes.inspect_preprocessing")

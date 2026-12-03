@@ -8,10 +8,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
+from backend.app.api.schemas import (
+    InspectPreprocessingResponse,
+    PostingListResponse,
+    RocchioFeedbackRequest,
+    RocchioFeedbackResponse,
+)
+from backend.app.engine.indexer import get_posting_list
 from backend.app.engine.preprocessor import inspect_preprocessing
 from backend.app.engine.query_expansion import expand_query
 from backend.app.engine.rocchio import compute_rocchio_query
@@ -20,14 +27,6 @@ from backend.app.engine.searcher import (
     _extract_hits,
     format_search_hit,
     search_documents,
-)
-from backend.app.engine.indexer import get_posting_list
-
-from backend.app.api.schemas import (
-    InspectPreprocessingResponse,
-    PostingListResponse,
-    RocchioFeedbackRequest,
-    RocchioFeedbackResponse,
 )
 
 # ---------------------------------------------------------------------------
@@ -166,9 +165,15 @@ def rocchio_feedback(payload: RocchioFeedbackRequest) -> Dict[str, Any]:
     )
 
     es_query = rocchio_result.get("elasticsearch_query", {})
-    search_response = es_client.search(index=es_query.get("index", INDEX_CUSTOM), body=es_query.get("body", {}))
-    hits = _extract_hits(search_response) if isinstance(search_response, dict) else []
-    results = [format_search_hit(hit, rank=position + 1) for position, hit in enumerate(hits)]
+    search_response = es_client.search(
+        index=es_query.get("index", INDEX_CUSTOM), body=es_query.get("body", {})
+    )
+    # _extract_hits normalizes dict and ObjectApiResponse payloads alike.
+    hits = _extract_hits(search_response)
+    results = [
+        format_search_hit(hit, rank=position + 1)
+        for position, hit in enumerate(hits)
+    ]
 
     return {
         "original_query": rocchio_result.get("original_query", payload.query),

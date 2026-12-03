@@ -4,10 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-import os
 from pathlib import Path
-
-import pytest
 
 from scripts.check_duplicates import compute_similarity, deduplicate_corpus
 
@@ -29,19 +26,35 @@ def test_clean_corpus_minimum_unique():
     assert CLEAN_JSON.exists(), f"Clean corpus missing at {CLEAN_JSON}"
     with open(CLEAN_JSON, "r", encoding="utf-8") as f:
         clean_docs = json.load(f)
-    assert len(clean_docs) >= 500, f"Expected >= 500 unique docs, found {len(clean_docs)}"
+    assert len(clean_docs) >= 500, (
+        f"Expected >= 500 unique docs, found {len(clean_docs)}"
+    )
 
 
 def test_clean_corpus_schema():
     with open(CLEAN_JSON, "r", encoding="utf-8") as f:
         clean_docs = json.load(f)
 
-    required_keys = {"doc_id", "title", "content", "url", "source", "location", "category"}
+    required_keys = {
+        "doc_id",
+        "title",
+        "content",
+        "url",
+        "source",
+        "location",
+        "category",
+    }
     for doc in clean_docs[:50]:
-        assert required_keys.issubset(doc.keys()), f"Missing keys in document: {doc.get('doc_id')}"
+        assert required_keys.issubset(doc.keys()), (
+            f"Missing keys in document: {doc.get('doc_id')}"
+        )
         assert len(doc["title"].strip()) > 5
         assert len(doc["content"].strip()) > 100
-        assert doc["source"] in {"nativeindonesia", "indonesiatravel", "wisato"}
+        assert doc["source"] in {
+            "nativeindonesia",
+            "indonesiatravel",
+            "anekatempatwisata",
+        }
 
 
 def test_clean_corpus_csv_matches_json():
@@ -58,8 +71,10 @@ def test_clean_corpus_csv_matches_json():
 
 def test_deduplication_removes_synthetic_duplicates():
     base_content = (
-        "Pantai Parangtritis di pesisir selatan Bantul Yogyakarta menyajikan pemandangan matahari "
-        "terbenam yang memikat dihiasi deburan ombak Samudera Hindia yang dahsyat dan gumuk pasir "
+        "Pantai Parangtritis di pesisir selatan Bantul Yogyakarta menyajikan "
+        "pemandangan matahari "
+        "terbenam yang memikat dihiasi deburan ombak Samudera Hindia yang dahsyat "
+        "dan gumuk pasir "
         "pantai yang luas membentang indah."
     )
     sample_docs = [
@@ -94,8 +109,10 @@ def test_deduplication_removes_synthetic_duplicates():
             "doc_id": "test_004",
             "title": "Pesona Danau Toba Sumatera Utara",
             "content": (
-                "Danau Toba merupakan danau vulkanik terbesar di dunia dengan pemandangan perbukitan "
-                "hijau yang memukau dan udara pegunungan yang sangat sejuk menyegarkan wisatawan."
+                "Danau Toba merupakan danau vulkanik terbesar di dunia dengan "
+                "pemandangan perbukitan "
+                "hijau yang memukau dan udara pegunungan yang sangat sejuk "
+                "menyegarkan wisatawan."
             ),
             "url": "https://example.com/danau-toba",
             "source": "indonesiatravel",

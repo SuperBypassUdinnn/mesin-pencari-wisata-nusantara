@@ -9,7 +9,7 @@ Living checklist tracking all 10 UAS evaluation components across 4 team members
 `- [ ]` = not started, `- [x]` = complete.
 
 ## 1. Korpus & Crawling (10%) — Member 3 Lead
-- [x] Crawl 600–800 Indonesian tourism articles from NativeIndonesia.com, Indonesia.travel, Wisato.id
+- [x] Crawl 600–800 Indonesian tourism articles from NativeIndonesia.com, Indonesia.travel, AnekaTempatWisata.com
 - [x] Deduplicate corpus (>95% similarity threshold), retain >= 500 unique documents
 - [x] Produce `data/raw/corpus_raw.json` and `data/raw/corpus_raw.csv`
 - [x] Produce `data/processed/corpus_clean.json` and `data/processed/corpus_clean.csv`

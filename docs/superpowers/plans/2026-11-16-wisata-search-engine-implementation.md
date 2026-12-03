@@ -104,7 +104,7 @@ git commit -m "chore(scaffold): initialize repository governance, team workflow,
 - Create: `crawler/spiders/base_spider.py`
 - Create: `crawler/spiders/nativeindonesia.py`
 - Create: `crawler/spiders/indonesiatravel.py`
-- Create: `crawler/spiders/wisato.py`
+- Create: `crawler/spiders/anekatempatwisata.py`
 - Create: `crawler/run_crawler.py`
 - Create: `data/raw/corpus_raw.json`
 - Create: `data/raw/corpus_raw.csv`
@@ -144,7 +144,7 @@ Expected: FAIL with missing raw corpus file.
 - Implement `BaseSpider` in `crawler/spiders/base_spider.py` defining standardized fetch with polite user-agent, error handling, rate limiting (0.5s delay), and HTML tag extraction.
 - Implement `NativeIndonesiaSpider` in `crawler/spiders/nativeindonesia.py` targeting destination reviews (waterfalls, beaches, mountains).
 - Implement `IndonesiaTravelSpider` in `crawler/spiders/indonesiatravel.py` targeting Indonesian Ministry of Tourism destination articles.
-- Implement `WisatoSpider` in `crawler/spiders/wisato.py` targeting tourism guides and travel spotlights.
+- Implement `AnekaTempatWisataSpider` in `crawler/spiders/anekatempatwisata.py` targeting tourism guides and travel spotlights.
 - Implement `crawler/run_crawler.py` executing all spiders with progress logging and saving outputs to `data/raw/corpus_raw.json` and `data/raw/corpus_raw.csv`.
 - Execute crawler or ingestion runner to collect 600 to 800 comprehensive Indonesian travel articles.
 
@@ -723,7 +723,7 @@ Set up `frontend/package.json` with dependencies: `react`, `react-dom`, `lucide-
 
 - Implement `frontend/src/services/api.js`: Axios client wrapping `/api/search`, `/api/feedback/rocchio`, `/api/inspect`, and `/api/evaluation`.
 - Implement `frontend/src/components/SearchBar.jsx`: Modern search bar with suggestion pills (`Wisata Pantai Bali`, `Curug di Bogor`, `Candi Borobudur Magelang`, `Snorkeling Raja Ampat`, `Desa Adat Toraja`), query expansion toggle, and model selector tabs.
-- Implement `frontend/src/components/ResultCard.jsx`: Displays rank, relevance score, latency badge, portal source badges (`NativeIndonesia`, `IndonesiaTravel`, `Wisato`), snippet keyword highlighting, and interactive `[+ Relevan]` / `[- Tidak Relevan]` buttons.
+- Implement `frontend/src/components/ResultCard.jsx`: Displays rank, relevance score, latency badge, portal source badges (`NativeIndonesia`, `IndonesiaTravel`, `AnekaTempatWisata`), snippet keyword highlighting, and interactive `[+ Relevan]` / `[- Tidak Relevan]` buttons.
 - Implement `frontend/src/components/SplitView.jsx`: Two-column layout rendering Model 1 (BM25) and Model 2 (LM Dirichlet / Baseline) side-by-side for classroom demonstration.
 - Implement `frontend/src/pages/SearchPage.jsx`: Orchestrates search state, query expansion chips, side-by-side toggles, and Rocchio action bar.
 - Author `frontend/Dockerfile` building the React app with Node.js 20 and serving with Nginx or Vite preview on port 3000.

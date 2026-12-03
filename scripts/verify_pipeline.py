@@ -67,7 +67,41 @@ TIMELINE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-TEXT_EXTENSIONS = {".md", ".py", ".txt", ".json", ".yaml", ".yml", ".cfg", ".toml", "Makefile"}
+TEXT_EXTENSIONS = {
+    ".md",
+    ".py",
+    ".txt",
+    ".json",
+    ".yaml",
+    ".yml",
+    ".cfg",
+    ".toml",
+    "Makefile",
+}
+
+# The Clean Text Policy governs authored artifacts. Crawled corpora under data/
+# are third-party source text and may legitimately contain emoji or durations,
+# and dependency trees contain generated vendor files, so both are skipped.
+EXCLUDED_DIR_NAMES = {
+    ".git",
+    ".superpowers",
+    "superpowers",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "data",
+}
+
+
+def iter_scanned_files():
+    """Yield every text file the policy gates should inspect."""
+    for root, dirs, files in os.walk(REPO_ROOT):
+        dirs[:] = [d for d in dirs if d not in EXCLUDED_DIR_NAMES]
+        for name in files:
+            p = Path(root) / name
+            if p.suffix in TEXT_EXTENSIONS or p.name == "Makefile":
+                yield p
 
 
 def gate_directory_integrity() -> tuple[bool, str]:
@@ -82,7 +116,9 @@ def gate_requirements_manifest() -> tuple[bool, str]:
     if not path.exists():
         return False, "requirements.txt missing"
     content = path.read_text(encoding="utf-8")
-    missing = [dep for dep in REQUIRED_DEPENDENCIES if dep.lower() not in content.lower()]
+    missing = [
+        dep for dep in REQUIRED_DEPENDENCIES if dep.lower() not in content.lower()
+    ]
     if missing:
         return False, "Missing dependencies: " + ", ".join(missing)
     return True, f"All {len(REQUIRED_DEPENDENCIES)} core dependencies declared"
@@ -93,7 +129,11 @@ def gate_makefile_targets() -> tuple[bool, str]:
     if not path.exists():
         return False, "Makefile missing"
     content = path.read_text(encoding="utf-8")
-    missing = [t for t in REQUIRED_MAKE_TARGETS if not re.search(rf"^\s*{t}\s*:", content, re.MULTILINE)]
+    missing = [
+        t
+        for t in REQUIRED_MAKE_TARGETS
+        if not re.search(rf"^\s*{t}\s*:", content, re.MULTILINE)
+    ]
     if missing:
         return False, "Missing Makefile targets: " + ", ".join(missing)
     return True, f"All {len(REQUIRED_MAKE_TARGETS)} Makefile targets declared"
@@ -106,22 +146,20 @@ def scan_text(path: Path) -> list[str]:
     except (OSError, UnicodeDecodeError):
         return findings
     for match in EMOJI_PATTERN.finditer(content):
-        findings.append(f"emoji at {path}:{content.count(chr(10), 0, match.start()) + 1}: U+{ord(match.group(0)):04X}")
+        sequence = match.group(0)
+        codepoints = " ".join(f"U+{ord(char):04X}" for char in sequence)
+        line = content.count(chr(10), 0, match.start()) + 1
+        findings.append(f"emoji at {path}:{line}: {codepoints}")
     for match in TIMELINE_PATTERN.finditer(content):
-        findings.append(f"artificial timeline at {path}:{content.count(chr(10), 0, match.start()) + 1}: {match.group(0)}")
+        line = content.count(chr(10), 0, match.start()) + 1
+        findings.append(f"artificial timeline at {path}:{line}: {match.group(0)}")
     return findings
 
 
 def gate_clean_text_policy() -> tuple[bool, str]:
     findings: list[str] = []
-    for root, _dirs, files in os.walk(REPO_ROOT):
-        parts = root.split(os.sep)
-        if ".git" in parts or ".superpowers" in parts or "superpowers" in parts:
-            continue
-        for name in files:
-            p = Path(root) / name
-            if p.suffix in TEXT_EXTENSIONS or p.name == "Makefile":
-                findings.extend(scan_text(p))
+    for path in iter_scanned_files():
+        findings.extend(scan_text(path))
     if findings:
         return False, "Clean Text Policy violations: " + "; ".join(findings[:10])
     return True, "No emoji or decorative icon violations detected"
@@ -129,14 +167,8 @@ def gate_clean_text_policy() -> tuple[bool, str]:
 
 def gate_no_artificial_timelines() -> tuple[bool, str]:
     findings: list[str] = []
-    for root, _dirs, files in os.walk(REPO_ROOT):
-        parts = root.split(os.sep)
-        if ".git" in parts or ".superpowers" in parts or "superpowers" in parts:
-            continue
-        for name in files:
-            p = Path(root) / name
-            if p.suffix in TEXT_EXTENSIONS or p.name == "Makefile":
-                findings.extend(scan_text(p))
+    for path in iter_scanned_files():
+        findings.extend(scan_text(path))
     timeline_only = [f for f in findings if "artificial timeline" in f]
     if timeline_only:
         return False, "Artificial timeline violations: " + "; ".join(timeline_only[:10])
@@ -148,7 +180,12 @@ def gate_agents_md() -> tuple[bool, str]:
     if not path.exists():
         return False, "AGENTS.md missing"
     content = path.read_text(encoding="utf-8")
-    required = ["Session Start", "Directory Boundary", "Clean Text Policy", "Pre-commit"]
+    required = [
+        "Session Start",
+        "Directory Boundary",
+        "Clean Text Policy",
+        "Pre-commit",
+    ]
     missing = [r for r in required if r not in content]
     if missing:
         return False, "AGENTS.md missing sections: " + ", ".join(missing)
