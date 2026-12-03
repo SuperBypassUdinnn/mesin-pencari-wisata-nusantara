@@ -151,6 +151,7 @@ _PROTECTED_LIMITERS = {
     "semua",
     "masing",  # tokenizer splits "masing-masing"
     "sebagian",
+    "oleh",  # "oleh-oleh" is a core tourism term; tokenizer splits the hyphen
 }
 
 _PROTECTED_COMPARATIVES = {
@@ -294,15 +295,8 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
                       protected stopwords kept)
         stemmed:      final PySastrawi stemmed tokens (whitelist kept verbatim)
     """
+    cleaned = _clean(text)
     case_folded = text.lower()
-    no_html = HTML_PATTERN.sub(" ", case_folded)
-    no_emoji = EMOJI_PATTERN.sub(" ", no_html)
-    no_price = PRICE_PATTERN.sub(" ", no_emoji)
-    no_price = STANDALONE_PRICE_PATTERN.sub(" ", no_price)
-    no_numbers = NUMERIC_PATTERN.sub(" ", no_price)
-    no_hours = HOURS_PATTERN.sub(" ", no_numbers)
-    no_symbols = NON_ALPHANUMERIC_PATTERN.sub(" ", no_hours)
-    cleaned = WHITESPACE_PATTERN.sub(" ", no_symbols).strip()
 
     tokens = cleaned.split()
     filtered = [

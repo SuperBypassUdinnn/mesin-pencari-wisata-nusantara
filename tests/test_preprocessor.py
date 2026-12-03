@@ -46,6 +46,14 @@ def test_bukanlah_stems_to_bukan():
     assert "bukan" in processed.split()
 
 
+def test_oleh_oleh_term_survives_filtering():
+    """Regression: 'oleh' is a Sastrawi stopword but 'oleh-oleh' is core vocabulary."""
+    processed = preprocess_text("makanan khas oleh oleh daerah")
+    assert "oleh" in processed.split()
+    result = inspect_preprocessing("10 oleh-oleh khas jogja")
+    assert "oleh" in result["filtered"]
+
+
 def test_protected_stopwords_across_categories():
     """Protected function words from every category survive filtering."""
     processed = preprocess_text(

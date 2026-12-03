@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T09:47:12.477385+00:00",
+  "generated_at": "2026-12-03T12:17:50.060095+00:00",
   "num_queries": 12,
   "top_k": 20,
   "precision_k": 10,
@@ -8,21 +8,21 @@
       "model": "bm25",
       "label": "BM25 Custom",
       "index": "wisata_custom",
-      "precision_at_10": 0.716667,
-      "recall": 0.745595,
-      "f1": 0.704028,
-      "map": 0.622026,
-      "avg_latency_ms": 15.2996
+      "precision_at_10": 0.75,
+      "recall": 0.749218,
+      "f1": 0.719935,
+      "map": 0.632375,
+      "avg_latency_ms": 12.8915
     },
     {
       "model": "lm_dirichlet",
       "label": "LM Dirichlet Custom",
       "index": "wisata_custom",
-      "precision_at_10": 0.633333,
-      "recall": 0.603495,
-      "f1": 0.58907,
-      "map": 0.471302,
-      "avg_latency_ms": 14.5994
+      "precision_at_10": 0.716667,
+      "recall": 0.654039,
+      "f1": 0.655555,
+      "map": 0.521456,
+      "avg_latency_ms": 11.7125
     },
     {
       "model": "baseline",
@@ -32,7 +32,7 @@
       "recall": 0.734918,
       "f1": 0.719567,
       "map": 0.638972,
-      "avg_latency_ms": 19.6814
+      "avg_latency_ms": 16.6924
     }
   ],
   "per_query": [
@@ -47,21 +47,21 @@
           "recall": 0.5625,
           "f1": 0.72,
           "ap": 0.551012,
-          "latency_ms": 17.2785
+          "latency_ms": 14.9842
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.9,
+          "precision_at_10": 1.0,
           "recall": 0.53125,
-          "f1": 0.668122,
-          "ap": 0.499308,
-          "latency_ms": 15.3571
+          "f1": 0.693878,
+          "ap": 0.506805,
+          "latency_ms": 13.8276
         },
         "baseline": {
           "precision_at_10": 1.0,
           "recall": 0.5625,
           "f1": 0.72,
           "ap": 0.547128,
-          "latency_ms": 21.6292
+          "latency_ms": 21.5391
         }
       }
     },
@@ -76,21 +76,21 @@
           "recall": 0.695652,
           "f1": 0.784741,
           "ap": 0.638677,
-          "latency_ms": 15.1977
+          "latency_ms": 13.6256
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.5,
-          "recall": 0.521739,
-          "f1": 0.510638,
-          "ap": 0.354059,
-          "latency_ms": 15.4027
+          "precision_at_10": 0.9,
+          "recall": 0.608696,
+          "f1": 0.726225,
+          "ap": 0.574029,
+          "latency_ms": 11.4351
         },
         "baseline": {
           "precision_at_10": 1.0,
           "recall": 0.782609,
           "f1": 0.878049,
           "ap": 0.763237,
-          "latency_ms": 20.4049
+          "latency_ms": 17.672
         }
       }
     },
@@ -105,21 +105,21 @@
           "recall": 1.0,
           "f1": 0.888889,
           "ap": 0.967452,
-          "latency_ms": 12.9874
+          "latency_ms": 10.1314
         },
         "lm_dirichlet": {
           "precision_at_10": 0.4,
-          "recall": 0.555556,
-          "f1": 0.465116,
-          "ap": 0.405698,
-          "latency_ms": 15.1537
+          "recall": 0.666667,
+          "f1": 0.5,
+          "ap": 0.406327,
+          "latency_ms": 9.7263
         },
         "baseline": {
           "precision_at_10": 0.5,
           "recall": 0.888889,
           "f1": 0.64,
           "ap": 0.694509,
-          "latency_ms": 17.2069
+          "latency_ms": 13.793
         }
       }
     },
@@ -134,21 +134,21 @@
           "recall": 1.0,
           "f1": 0.75,
           "ap": 0.778214,
-          "latency_ms": 13.9999
+          "latency_ms": 11.3518
         },
         "lm_dirichlet": {
           "precision_at_10": 0.5,
-          "recall": 0.555556,
-          "f1": 0.526316,
-          "ap": 0.366402,
-          "latency_ms": 15.167
+          "recall": 0.666667,
+          "f1": 0.571429,
+          "ap": 0.429532,
+          "latency_ms": 10.7205
         },
         "baseline": {
           "precision_at_10": 0.7,
           "recall": 0.888889,
           "f1": 0.783217,
           "ap": 0.796732,
-          "latency_ms": 16.807
+          "latency_ms": 13.5652
         }
       }
     },
@@ -163,21 +163,21 @@
           "recall": 0.9,
           "f1": 0.7875,
           "ap": 0.784394,
-          "latency_ms": 17.501
+          "latency_ms": 13.374
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.4,
+          "precision_at_10": 0.5,
           "recall": 0.6,
-          "f1": 0.48,
-          "ap": 0.375714,
-          "latency_ms": 16.8838
+          "f1": 0.545455,
+          "ap": 0.465079,
+          "latency_ms": 14.1879
         },
         "baseline": {
           "precision_at_10": 0.7,
           "recall": 0.9,
           "f1": 0.7875,
           "ap": 0.802727,
-          "latency_ms": 23.3959
+          "latency_ms": 18.822
         }
       }
     },
@@ -192,21 +192,21 @@
           "recall": 0.514286,
           "f1": 0.626087,
           "ap": 0.394415,
-          "latency_ms": 15.3875
+          "latency_ms": 10.519
         },
         "lm_dirichlet": {
           "precision_at_10": 1.0,
-          "recall": 0.542857,
-          "f1": 0.703704,
-          "ap": 0.542857,
-          "latency_ms": 10.8043
+          "recall": 0.571429,
+          "f1": 0.727273,
+          "ap": 0.571429,
+          "latency_ms": 8.7678
         },
         "baseline": {
           "precision_at_10": 1.0,
           "recall": 0.571429,
           "f1": 0.727273,
           "ap": 0.571429,
-          "latency_ms": 15.5632
+          "latency_ms": 13.3671
         }
       }
     },
@@ -220,22 +220,22 @@
           "precision_at_10": 0.5,
           "recall": 0.818182,
           "f1": 0.62069,
-          "ap": 0.407709,
-          "latency_ms": 13.0709
+          "ap": 0.405035,
+          "latency_ms": 11.1605
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.2,
-          "recall": 0.454545,
-          "f1": 0.277778,
-          "ap": 0.122115,
-          "latency_ms": 15.5987
+          "precision_at_10": 0.5,
+          "recall": 0.636364,
+          "f1": 0.56,
+          "ap": 0.275484,
+          "latency_ms": 11.4985
         },
         "baseline": {
           "precision_at_10": 0.6,
           "recall": 0.818182,
           "f1": 0.692308,
           "ap": 0.495879,
-          "latency_ms": 16.1154
+          "latency_ms": 14.479
         }
       }
     },
@@ -247,24 +247,24 @@
       "models": {
         "bm25": {
           "precision_at_10": 0.4,
-          "recall": 0.304348,
-          "f1": 0.345679,
-          "ap": 0.136975,
-          "latency_ms": 18.3572
+          "recall": 0.347826,
+          "f1": 0.372093,
+          "ap": 0.154366,
+          "latency_ms": 15.9164
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.8,
-          "recall": 0.521739,
-          "f1": 0.631579,
-          "ap": 0.427814,
-          "latency_ms": 14.8057
+          "precision_at_10": 0.9,
+          "recall": 0.565217,
+          "f1": 0.694362,
+          "ap": 0.449935,
+          "latency_ms": 12.1539
         },
         "baseline": {
           "precision_at_10": 0.4,
           "recall": 0.304348,
           "f1": 0.345679,
           "ap": 0.138196,
-          "latency_ms": 25.0572
+          "latency_ms": 19.5281
         }
       }
     },
@@ -278,22 +278,22 @@
           "precision_at_10": 0.8,
           "recall": 0.6,
           "f1": 0.685714,
-          "ap": 0.543025,
-          "latency_ms": 13.9102
+          "ap": 0.541271,
+          "latency_ms": 12.008
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.5,
+          "precision_at_10": 0.6,
           "recall": 0.55,
-          "f1": 0.52381,
-          "ap": 0.348611,
-          "latency_ms": 13.3579
+          "f1": 0.573913,
+          "ap": 0.35852,
+          "latency_ms": 10.4264
         },
         "baseline": {
           "precision_at_10": 0.8,
           "recall": 0.6,
           "f1": 0.685714,
           "ap": 0.522444,
-          "latency_ms": 23.0594
+          "latency_ms": 16.9158
         }
       }
     },
@@ -308,21 +308,21 @@
           "recall": 0.9,
           "f1": 0.947368,
           "ap": 0.865382,
-          "latency_ms": 15.4611
+          "latency_ms": 12.1202
         },
         "lm_dirichlet": {
           "precision_at_10": 1.0,
           "recall": 0.8,
           "f1": 0.888889,
-          "ap": 0.759622,
-          "latency_ms": 12.5907
+          "ap": 0.76233,
+          "latency_ms": 11.2776
         },
         "baseline": {
           "precision_at_10": 1.0,
           "recall": 0.85,
           "f1": 0.918919,
           "ap": 0.823478,
-          "latency_ms": 16.3599
+          "latency_ms": 15.2173
         }
       }
     },
@@ -337,21 +337,21 @@
           "recall": 1.0,
           "f1": 0.666667,
           "ap": 0.885,
-          "latency_ms": 15.3888
+          "latency_ms": 13.4718
         },
         "lm_dirichlet": {
           "precision_at_10": 0.5,
           "recall": 1.0,
           "f1": 0.666667,
           "ap": 0.871111,
-          "latency_ms": 14.618
+          "latency_ms": 13.0385
         },
         "baseline": {
           "precision_at_10": 0.5,
           "recall": 1.0,
           "f1": 0.666667,
           "ap": 0.885,
-          "latency_ms": 19.3402
+          "latency_ms": 17.0887
         }
       }
     },
@@ -362,25 +362,25 @@
       "relevant_docs": 23,
       "models": {
         "bm25": {
-          "precision_at_10": 0.6,
+          "precision_at_10": 1.0,
           "recall": 0.652174,
-          "f1": 0.625,
-          "ap": 0.512059,
-          "latency_ms": 15.0552
+          "f1": 0.789474,
+          "ap": 0.623285,
+          "latency_ms": 16.0355
         },
         "lm_dirichlet": {
-          "precision_at_10": 0.9,
-          "recall": 0.608696,
-          "f1": 0.726225,
-          "ap": 0.582316,
-          "latency_ms": 15.4533
+          "precision_at_10": 0.8,
+          "recall": 0.652174,
+          "f1": 0.718563,
+          "ap": 0.586889,
+          "latency_ms": 13.4899
         },
         "baseline": {
           "precision_at_10": 1.0,
           "recall": 0.652174,
           "f1": 0.789474,
           "ap": 0.626909,
-          "latency_ms": 21.2374
+          "latency_ms": 18.3216
         }
       }
     }

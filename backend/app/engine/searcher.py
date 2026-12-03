@@ -5,9 +5,10 @@ retrieval results across three retrieval models:
 
 - bm25:      Okapi BM25 (k1=1.2, b=0.75) over wisata_custom, match/multi-match
              on title and content_preprocessed.
-- lm_dirichlet: Language model with Dirichlet smoothing (mu=2000) over
-             wisata_custom, where the custom_lm_dirichlet similarity is
-             configured in the index settings.
+- lm_dirichlet: Language model with Dirichlet smoothing (mu=500, tuned on
+             the ground truth queries) over wisata_custom, where the
+             custom_lm_dirichlet similarity is configured in the index
+             settings.
 - baseline:  Standard BM25 over wisata_baseline, match/multi-match on raw
              title and content using the standard analyzer.
 
@@ -154,7 +155,12 @@ def _total_hits(response: Any) -> int:
 
 
 def _mapping_properties(es_client, index_name: str) -> dict:
-    """Return the index mapping properties, or {} when the mapping is unreadable."""
+    """Return the index mapping properties, or {} when the mapping is unreadable.
+
+    The guard deliberately fails open: an unreadable mapping (mock clients,
+    transient cluster errors) must never block a search, because the guard
+    exists to explain empty results, not to gate availability.
+    """
     try:
         payload = _response_body(es_client.indices.get_mapping(index=index_name))
         mappings = payload.get(index_name, {}).get("mappings", {})

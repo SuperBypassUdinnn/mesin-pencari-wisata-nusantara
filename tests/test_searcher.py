@@ -25,12 +25,10 @@ class FakeMappingResponse:
 
 def _custom_mapping_response(with_lm_fields: bool) -> FakeMappingResponse:
     """Build a wisata_custom mapping with or without the .lm sub-fields."""
-    title = {"type": "text", "analyzer": "whitespace"}
     title_pre = {"type": "text", "analyzer": "whitespace"}
     content = {"type": "text", "analyzer": "whitespace"}
     if with_lm_fields:
         lm = {"type": "text", "analyzer": "whitespace"}
-        title["fields"] = {"lm": dict(lm)}
         title_pre["fields"] = {"lm": dict(lm)}
         content["fields"] = {"lm": dict(lm)}
     return FakeMappingResponse(
@@ -38,7 +36,6 @@ def _custom_mapping_response(with_lm_fields: bool) -> FakeMappingResponse:
             "wisata_custom": {
                 "mappings": {
                     "properties": {
-                        "title": title,
                         "title_preprocessed": title_pre,
                         "content_preprocessed": content,
                     }
