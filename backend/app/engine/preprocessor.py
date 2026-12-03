@@ -9,12 +9,13 @@ Pipeline stages:
     2. HTML tag stripping
     3. Emoji / pictograph removal
     4. Ticket price sanitization (e.g. "Rp 15.000,-")
-    5. Operational hours removal (e.g. "08.00-17.00 WIB")
-    6. Non-alphanumeric character cleanup
-    7. Whitespace tokenization
-    8. Travel stopword filtering with tourism-domain whitelist and protected
+    5. Bare number token removal (years, counts)
+    6. Operational hours removal (e.g. "08.00-17.00 WIB")
+    7. Non-alphanumeric character cleanup
+    8. Whitespace tokenization
+    9. Travel stopword filtering with tourism-domain whitelist and protected
        stopwords (negations, limiters, comparatives, conditionals, locals)
-    9. PySastrawi Indonesian morphological stemming
+    10. PySastrawi Indonesian morphological stemming
 
 The Sastrawi StemmerFactory is instantiated once as a module-level singleton
 to avoid repeated factory construction overhead across calls.
@@ -86,6 +87,28 @@ WHITELIST = {
     "desa",
     "wisata",
 }
+
+# ---------------------------------------------------------------------------
+# Place lexicon: destination and province names observed in the corpus whose
+# Sastrawi stems are wrong or collide with unrelated words (bali -> bal,
+# maluku -> malu, semeru -> meru, sebesi -> besi, derawan -> dawan,
+# seribu -> ribu, semilir -> milir, mentawai -> tawa). They are kept verbatim
+# through stemming alongside the tourism whitelist.
+# ---------------------------------------------------------------------------
+
+PLACE_LEXICON = {
+    "bali",
+    "maluku",
+    "semeru",
+    "sebesi",
+    "derawan",
+    "seribu",
+    "semilir",
+    "mentawai",
+}
+
+# Tokens that bypass stemming entirely (tourism whitelist plus place names).
+VERBATIM_TOKENS = WHITELIST | PLACE_LEXICON
 
 # ---------------------------------------------------------------------------
 # Protected stopwords: function words that carry retrieval-relevant meaning and
@@ -188,7 +211,7 @@ PRESERVED_STOPWORDS = (
     | _PROTECTED_RELATIONS
 )
 
-KEPT_TOKENS = WHITELIST | PRESERVED_STOPWORDS
+KEPT_TOKENS = VERBATIM_TOKENS | PRESERVED_STOPWORDS
 
 # ---------------------------------------------------------------------------
 # Compiled cleaning regex patterns
@@ -214,6 +237,10 @@ EMOJI_PATTERN = re.compile(
 PRICE_PATTERN = re.compile(r"rp\s*[\d\.,]+\s*-?\s*", re.IGNORECASE)
 STANDALONE_PRICE_PATTERN = re.compile(r"\b\d{1,3}(?:\.\d{3})+(?:\s*,\s*)?\b")
 
+# Bare number tokens (years, counts) are pure index noise for a bag-of-words
+# tourism model: no query targets them and they pollute Rocchio term weights.
+NUMERIC_PATTERN = re.compile(r"\b\d+\b")
+
 HOURS_PATTERN = re.compile(
     r"\b\d{1,2}[:.\-]\d{2}\s*(?:[-–]\s*\d{1,2}[:.\-]\d{2})?\s*(?:wib|wita|wit)\b",
     re.IGNORECASE,
@@ -230,7 +257,8 @@ def _clean(text: str) -> str:
     no_emoji = EMOJI_PATTERN.sub(" ", no_html)
     no_price = PRICE_PATTERN.sub(" ", no_emoji)
     no_price = STANDALONE_PRICE_PATTERN.sub(" ", no_price)
-    no_hours = HOURS_PATTERN.sub(" ", no_price)
+    no_numbers = NUMERIC_PATTERN.sub(" ", no_price)
+    no_hours = HOURS_PATTERN.sub(" ", no_numbers)
     no_symbols = NON_ALPHANUMERIC_PATTERN.sub(" ", no_hours)
     collapsed = WHITESPACE_PATTERN.sub(" ", no_symbols).strip()
     return collapsed
@@ -248,7 +276,8 @@ def preprocess_text(text: str) -> str:
         token for token in tokens if token not in STOPWORDS or token in KEPT_TOKENS
     ]
     stemmed = [
-        token if token in WHITELIST else STEMMER.stem(token) for token in filtered
+        token if token in VERBATIM_TOKENS else STEMMER.stem(token)
+        for token in filtered
     ]
     return " ".join(stemmed)
 
@@ -270,7 +299,8 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
     no_emoji = EMOJI_PATTERN.sub(" ", no_html)
     no_price = PRICE_PATTERN.sub(" ", no_emoji)
     no_price = STANDALONE_PRICE_PATTERN.sub(" ", no_price)
-    no_hours = HOURS_PATTERN.sub(" ", no_price)
+    no_numbers = NUMERIC_PATTERN.sub(" ", no_price)
+    no_hours = HOURS_PATTERN.sub(" ", no_numbers)
     no_symbols = NON_ALPHANUMERIC_PATTERN.sub(" ", no_hours)
     cleaned = WHITESPACE_PATTERN.sub(" ", no_symbols).strip()
 
@@ -279,7 +309,8 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
         token for token in tokens if token not in STOPWORDS or token in KEPT_TOKENS
     ]
     stemmed = [
-        token if token in WHITELIST else STEMMER.stem(token) for token in filtered
+        token if token in VERBATIM_TOKENS else STEMMER.stem(token)
+        for token in filtered
     ]
 
     return {
