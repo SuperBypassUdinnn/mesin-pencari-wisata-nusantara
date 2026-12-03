@@ -21,3 +21,64 @@ def test_inspect_preprocessing():
     result = inspect_preprocessing(sample)
     assert "raw" in result and "tokens" in result and "stemmed" in result
     assert isinstance(result["tokens"], list)
+
+
+def test_negation_words_survive_stopword_filtering():
+    """Regression: Sastrawi drops negations, flipping phrases like 'tidak ramai'."""
+    processed = preprocess_text("pantai tidak ramai dengan pemandangan indah")
+    assert "tidak" in processed.split()
+
+    processed = preprocess_text("wisata tanpa biaya masuk dan bukan pantai biasa")
+    words = processed.split()
+    assert "tanpa" in words and "bukan" in words
+
+
+def test_negation_preserved_in_inspection_steps():
+    result = inspect_preprocessing("lokasi belum ramai, jangan datang saat hujan")
+    assert "belum" in result["filtered"]
+    assert "jangan" in result["filtered"]
+    assert "belum" in result["stemmed"]
+    assert "jangan" in result["stemmed"]
+
+
+def test_bukanlah_stems_to_bukan():
+    processed = preprocess_text("pemandangan bukanlah yang biasa")
+    assert "bukan" in processed.split()
+
+
+def test_protected_stopwords_across_categories():
+    """Protected function words from every category survive filtering."""
+    processed = preprocess_text(
+        "pantai hanya dibuka jika cuaca cerah, paling dekat dari stasiun "
+        "dan tetap gratis untuk semua pengunjung sampai sore"
+    )
+    words = processed.split()
+    for word in (
+        "hanya",      # limiter
+        "jika",       # conditional
+        "paling",     # comparative
+        "dekat",      # location
+        "dari",       # direction
+        "untuk",      # relation
+        "semua",      # limiter
+        "sampai",     # conditional
+    ):
+        assert word in words, word
+
+    processed = preprocess_text("jalan menuju puncak lebih menantang di pagi hari")
+    words = processed.split()
+    # "menuju" stems to "tuju" (Sastrawi); queries stem identically, so the
+    # document and query forms still normalize to the same token.
+    assert "tuju" in words and "lebih" in words and "di" in words
+
+
+def test_kept_tokens_covers_whitelist_and_protected():
+    from backend.app.engine.preprocessor import (
+        KEPT_TOKENS,
+        PRESERVED_STOPWORDS,
+        WHITELIST,
+    )
+
+    assert WHITELIST.issubset(KEPT_TOKENS)
+    assert PRESERVED_STOPWORDS.issubset(KEPT_TOKENS)
+    assert "tidak" in PRESERVED_STOPWORDS and "di" in PRESERVED_STOPWORDS

@@ -198,10 +198,18 @@ def build_bulk_actions(docs: List[dict]) -> List[dict]:
 def index_documents(es_client, docs: List[dict]) -> tuple:
     """Index a list of clean documents into both indexes via the bulk API.
 
+    Refreshes both indexes afterwards so documents are searchable immediately;
+    without the explicit refresh, Elasticsearch's 1-second default interval
+    leaves newly indexed documents invisible to searches that follow the seed
+    step immediately.
+
     Returns the (success_count, errors) tuple from elasticsearch.helpers.bulk.
     """
     actions = build_bulk_actions(docs)
-    return helpers.bulk(es_client, actions)
+    result = helpers.bulk(es_client, actions)
+    for index_name in ALL_INDEXES:
+        es_client.indices.refresh(index=index_name)
+    return result
 
 
 # ---------------------------------------------------------------------------

@@ -132,6 +132,9 @@ def test_index_documents_calls_bulk():
         assert len(actions) == 2
         assert actions[0]["_index"] == "wisata_custom"
         assert actions[1]["_index"] == "wisata_baseline"
+        # Documents must be searchable immediately after seeding.
+        es_client.indices.refresh.assert_any_call(index="wisata_custom")
+        es_client.indices.refresh.assert_any_call(index="wisata_baseline")
 
 
 def test_get_posting_list_with_mock_client():

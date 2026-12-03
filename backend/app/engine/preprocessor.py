@@ -12,7 +12,8 @@ Pipeline stages:
     5. Operational hours removal (e.g. "08.00-17.00 WIB")
     6. Non-alphanumeric character cleanup
     7. Whitespace tokenization
-    8. Travel stopword filtering with tourism-domain whitelist
+    8. Travel stopword filtering with tourism-domain whitelist and protected
+       stopwords (negations, limiters, comparatives, conditionals, locals)
     9. PySastrawi Indonesian morphological stemming
 
 The Sastrawi StemmerFactory is instantiated once as a module-level singleton
@@ -87,6 +88,109 @@ WHITELIST = {
 }
 
 # ---------------------------------------------------------------------------
+# Protected stopwords: function words that carry retrieval-relevant meaning and
+# must survive the Sastrawi stopword list. BM25 already downweights common
+# words through IDF, so removing these adds no precision while destroying
+# information:
+#   - negations flip phrase meaning ("pantai tidak ramai" -> "pantai ramai");
+#   - limiters and exceptions constrain scope ("gratis hari ini saja");
+#   - comparatives rank alternatives ("paling dekat dari stasiun");
+#   - conditionals tie events ("buka jika cuaca cerah");
+#   - direction and location terms matter directly in a tourism corpus
+#     ("pantai di yogyakarta", "jalur menuju puncak", "dekat kampus").
+# Protected words still stem normally ("bukanlah" -> "bukan") so document and
+# query forms normalize. Colloquial forms (nggak, enggak) and words absent
+# from the Sastrawi list (kecuali, tiada) are kept for documentation value.
+# ---------------------------------------------------------------------------
+
+_PROTECTED_NEGATIONS = {
+    "tidak",
+    "bukan",
+    "bukanlah",
+    "jangan",
+    "tanpa",
+    "belum",
+    "tak",
+    "tiada",
+    "enggak",
+    "nggak",
+    "kurang",
+}
+
+_PROTECTED_LIMITERS = {
+    "hanya",
+    "kecuali",
+    "selain",
+    "saja",
+    "khusus",
+    "setiap",
+    "seluruh",
+    "semua",
+    "masing",  # tokenizer splits "masing-masing"
+    "sebagian",
+}
+
+_PROTECTED_COMPARATIVES = {
+    "lebih",
+    "paling",
+    "sangat",
+    "hampir",
+    "terlalu",
+    "sama",
+    "berbeda",
+    "daripada",
+    "sebesar",
+}
+
+_PROTECTED_CONDITIONALS = {
+    "jika",
+    "apabila",
+    "ketika",
+    "sebelum",
+    "sesudah",
+    "selama",
+    "hingga",
+    "sampai",
+    "karena",
+}
+
+_PROTECTED_LOCALS = {
+    "di",
+    "ke",
+    "dari",
+    "dalam",
+    "luar",
+    "atas",
+    "bawah",
+    "antara",
+    "dekat",
+    "menuju",
+}
+
+_PROTECTED_RELATIONS = {
+    "dengan",
+    "menggunakan",
+    "melalui",
+    "terhadap",
+    "untuk",
+    "sebagai",
+    "berdasarkan",
+    "menurut",
+    "tentang",
+}
+
+PRESERVED_STOPWORDS = (
+    _PROTECTED_NEGATIONS
+    | _PROTECTED_LIMITERS
+    | _PROTECTED_COMPARATIVES
+    | _PROTECTED_CONDITIONALS
+    | _PROTECTED_LOCALS
+    | _PROTECTED_RELATIONS
+)
+
+KEPT_TOKENS = WHITELIST | PRESERVED_STOPWORDS
+
+# ---------------------------------------------------------------------------
 # Compiled cleaning regex patterns
 # ---------------------------------------------------------------------------
 
@@ -136,11 +240,12 @@ def preprocess_text(text: str) -> str:
     """Preprocess raw Indonesian tourism text into space-delimited stemmed tokens.
 
     Stages: case folding, cleaning regexes, tokenization, travel stopword
-    filtering (whitelist-aware), and PySastrawi stemming.
+    filtering (whitelist-aware, protected-stopword-aware), and PySastrawi
+    stemming.
     """
     tokens = _clean(text).split()
     filtered = [
-        token for token in tokens if token not in STOPWORDS or token in WHITELIST
+        token for token in tokens if token not in STOPWORDS or token in KEPT_TOKENS
     ]
     stemmed = [
         token if token in WHITELIST else STEMMER.stem(token) for token in filtered
@@ -156,7 +261,8 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
         case_folded:  text after lowercasing
         cleaned:      text after all regex cleaning and whitespace collapse
         tokens:       whitespace tokens after cleaning
-        filtered:     tokens after travel stopword filtering (whitelist kept)
+        filtered:     tokens after travel stopword filtering (whitelist and
+                      protected stopwords kept)
         stemmed:      final PySastrawi stemmed tokens (whitelist kept verbatim)
     """
     case_folded = text.lower()
@@ -170,7 +276,7 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
 
     tokens = cleaned.split()
     filtered = [
-        token for token in tokens if token not in STOPWORDS or token in WHITELIST
+        token for token in tokens if token not in STOPWORDS or token in KEPT_TOKENS
     ]
     stemmed = [
         token if token in WHITELIST else STEMMER.stem(token) for token in filtered
