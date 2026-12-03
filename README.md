@@ -1,218 +1,231 @@
-# Indonesian Tourism Vertical Search Engine (Mesin Pencari Wisata Nusantara)
-
-A containerized vertical search engine for Indonesian archipelago tourism articles and destination reviews, comparing probabilistic lexical retrieval (**Okapi BM25**) and language modeling retrieval (**LM Dirichlet**) against a Lucene **StandardAnalyzer baseline**.
-
-Developed for the **Praktikum Penelusuran Informasi (Information Retrieval Lab)** course at **Universitas Syiah Kuala (USK) - FMIPA**.
-
-- **Group**: Kelompok 10
-- **Category**: Kategori 9 — Artikel Wisata Nusantara (Travel Blogs & Indonesian Tourism Portals)
-
+Mesin Pencari Wisata Nusantara
+Indonesian Tourism Vertical Search Engine
+Mesin pencari vertikal untuk menemukan artikel dan ulasan destinasi wisata di Indonesia. Sistem membandingkan tiga pendekatan penelusuran informasi, yaitu Okapi BM25, Language Model (LM) Dirichlet, dan Lucene StandardAnalyzer sebagai baseline.
+Proyek ini dikembangkan untuk mata kuliah Praktikum Penelusuran Informasi di FMIPA, Universitas Syiah Kuala (USK).
+Kelompok: 10
+Kategori: 9 — Artikel Wisata Nusantara (Travel Blogs & Indonesian Tourism Portals)
 ---
-
-## Team Members and Roles
-
-| Member | Primary Role | Directory Workspace | Key Responsibilities |
-| :--- | :--- | :--- | :--- |
-| **Member 1** | Frontend & UI Lead | `frontend/`, `docs/slides/` | React 18 search UI, Side-by-Side Split View, keyword highlighting, relevance feedback controls, Recharts dashboard, presentation deck |
-| **Member 2** | Core IR Engine & Backend Lead | `backend/`, `docker-compose.yml` | Indonesian preprocessing (PySastrawi), dual-index Elasticsearch mappings, BM25 & LM Dirichlet models, posting-list inspector, query expansion, Rocchio feedback engine, FastAPI REST API |
-| **Member 3** | Data Engineering & Scraping Lead | `crawler/`, `data/raw/`, `data/processed/` | Multi-source travel spiders (NativeIndonesia, Indonesia.travel, AnekaTempatWisata) targeting 600–800 articles, duplicate checking pipeline (>95% text similarity), deduplication reports |
-| **Member 4** | IR Evaluation, QA, & Academic Report Lead | `data/ground_truth/`, `docs/report/` | Ground-truth test queries, manual binary relevance judgments (`qrels.csv`), automated evaluator (P@10, Recall, F1, MAP), experimental analysis, academic report Bab I–V |
-
+1. Anggota Kelompok
+> Ganti teks `[Nama Anggota ...]` dan `[NPM ...]` dengan identitas anggota kelompok yang benar sebelum README diunggah.
+No.	Nama Anggota	NPM	Tanggung Jawab
+1	Thahira Riska	2308107010024	Frontend dan antarmuka pencarian
+2	Fadhlurrahman Alaudin	2408107010053	Backend, preprocessing, indexing, dan model retrieval
+3	M.Anis Fathin	2408107010045	Crawling, pengumpulan data, dan deduplikasi
+4	Teuku Fikram Al-Syahbanna	2408107010044	Evaluasi sistem, pengujian, dan laporan
 ---
-
-## Architecture Overview
-
-```
-[ User / Evaluator / Lecturer / Lab Assistant ]
-                       │
-                       ▼ (Port 3000)
-┌────────────────────────────────────────────────────────────────────────┐
-│ Docker Environment (docker compose up --build)                         │
-│                                                                        │
-│  ┌─────────────────────────┐          ┌─────────────────────────────┐  │
-│  │   Frontend Service      │          │     Backend API Service     │  │
-│  │   (React 18 + Vite +    │─────────▶│     (Python 3.11 FastAPI    │  │
-│  │    Tailwind CSS)        │   REST   │      + PySastrawi + ES py)  │  │
-│  └─────────────────────────┘  Calls   └──────────────┬──────────────┘  │
-│                                                      │                 │
-│                                                      ▼ (Port 9200)     │
-│                                       ┌─────────────────────────────┐  │
-│                                       │    Elasticsearch Service    │  │
-│                                       │    (Lucene IR Engine 8.x)   │  │
-│                                       │ - wisata_custom (BM25 & LM) │  │
-│                                       │ - wisata_baseline (Standard)│  │
-│                                       └──────────────┬──────────────┘  │
-│                                                      │                 │
-│                                                      ▼                 │
-│                                       ┌─────────────────────────────┐  │
-│                                       │ Persistent Docker Volume    │  │
-│                                       │ (es_data for Lucene indexes)│  │
-│                                       └─────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
-- **Frontend**: React 18, Vite, Tailwind CSS, Lucide Icons, Recharts. Features single-model and Side-by-Side Split View (BM25 vs LM Dirichlet vs Baseline), keyword snippet highlighting, interactive Rocchio feedback buttons, and an evaluation metrics dashboard.
-- **Backend API**: Python 3.11, FastAPI, Uvicorn, PySastrawi stemmer, `elasticsearch-py`. Exposes REST endpoints for search, relevance feedback, query expansion, and posting list inspection.
-- **Search & Indexing Engine**: Elasticsearch 8.13.x (Apache Lucene).
-  - `wisata_custom`: Indexes preprocessed tokens using `WhitespaceAnalyzer` with `custom_bm25` ($k_1=1.2, b=0.75$) and `custom_lm_dirichlet` ($\mu=2000$) similarities, and term vectors enabled.
-  - `wisata_baseline`: Indexes raw text using default `StandardAnalyzer` and default BM25 as an experimental control group.
-- **Query Expansion**: Curated Indonesian tourism synonym dictionary ($\ge 15$ bidirectional pairs) expanding destination terms (e.g. `curug` $\leftrightarrow$ `air terjun`, `pelesir` $\leftrightarrow$ `wisata`).
-- **Relevance Feedback**: Classic **Rocchio Algorithm** ($\alpha=1.0, \beta=0.75, \gamma=0.15$) dynamically recalculating query term weights using Lucene document term vectors.
-
+2. Deskripsi Proyek
+Mesin Pencari Wisata Nusantara merupakan aplikasi pencarian yang berfokus pada artikel wisata Indonesia. Pengguna dapat memasukkan kata kunci, kemudian sistem menampilkan dokumen yang paling relevan berdasarkan model pencarian yang dipilih.
+Fitur utama:
+Pencarian artikel wisata berdasarkan kata kunci.
+Perbandingan hasil pencarian BM25, LM Dirichlet, dan baseline.
+Preprocessing teks bahasa Indonesia menggunakan PySastrawi.
+Perluasan query menggunakan kamus sinonim wisata.
+Relevance feedback menggunakan algoritma Rocchio.
+Antarmuka web untuk melihat hasil pencarian dan perbandingan model.
+Evaluasi hasil pencarian menggunakan metrik seperti Precision@10, Recall, F1, dan MAP.
+Teknologi yang digunakan
+Bagian	Teknologi
+Frontend	React 18, Vite, Tailwind CSS
+Visualisasi	Recharts, Lucide Icons
+Backend API	Python 3.11, FastAPI, Uvicorn
+Text preprocessing	PySastrawi
+Search engine	Elasticsearch 8.13.x
+Information Retrieval library	Apache Lucene (digunakan oleh Elasticsearch)
+HTTP client Elasticsearch	`elasticsearch-py`
+Container	Docker dan Docker Compose
+Catatan PyLucene dan Elasticsearch: proyek ini menggunakan Elasticsearch, yang di dalamnya memakai Apache Lucene sebagai mesin indexing dan retrieval. Karena itu, PyLucene tidak perlu diinstal untuk menjalankan konfigurasi proyek ini. PyLucene merupakan binding Python untuk Apache Lucene dan merupakan pendekatan integrasi yang berbeda.
 ---
-
-## Quickstart
-
-### 1. Prerequisites
-- Python 3.11+
-- Docker & Docker Compose
-- Node.js 18+ (for frontend development)
-
-### 2. Start Elasticsearch Service
+3. Dependencies dan Persyaratan Sistem
+Pastikan perangkat telah memiliki:
+Python 3.11 atau lebih baru.
+Docker Desktop dan Docker Compose.
+Node.js 18 atau lebih baru serta npm.
+Git (jika mengambil proyek dari GitHub).
+Library Python utama yang digunakan:
+`fastapi` — membuat REST API.
+`uvicorn` — menjalankan server backend.
+`elasticsearch` — menghubungkan Python dengan Elasticsearch.
+`PySastrawi` — stemming bahasa Indonesia.
+`pydantic` — validasi data API.
+Daftar dependency lengkap backend berada di `requirements.txt`. Dependency frontend dikelola melalui `frontend/package.json` dan `frontend/package-lock.json`.
+---
+4. Instalasi dan Menjalankan Elasticsearch
+4.1 Menjalankan Elasticsearch dengan Docker
+Pastikan Docker Desktop sudah berjalan. Dari direktori utama proyek, jalankan:
 ```bash
 docker compose up -d elasticsearch
 ```
-Verify Elasticsearch is running:
+Periksa apakah container aktif:
 ```bash
-curl -s http://localhost:9200/_cluster/health
+docker compose ps
 ```
-
-### 3. Backend Setup & Ingestion
+Periksa status Elasticsearch:
 ```bash
-# 1. Create and activate a virtual environment
-python3 -m venv .venv
-source .venv/bin/activate
+curl http://localhost:9200/_cluster/health
+```
+Jika menggunakan PowerShell Windows, perintah berikut juga dapat digunakan:
+```powershell
+Invoke-RestMethod http://localhost:9200/_cluster/health
+```
+Elasticsearch secara default diakses melalui:
+```text
+http://localhost:9200
+```
+> Elasticsearch dijalankan melalui Docker Compose agar versi dan konfigurasinya konsisten. Tidak perlu menginstal Elasticsearch secara manual apabila menggunakan konfigurasi Docker proyek ini.
+---
+5. Instalasi dan Menjalankan Backend
+Jalankan perintah berikut dari direktori utama repository.
+Windows PowerShell
+```powershell
+# Membuat virtual environment
+py -3.11 -m venv .venv
 
-# 2. Install dependencies
+# Mengaktifkan virtual environment
+.\.venv\Scripts\Activate.ps1
+
+# Menginstal dependency Python
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 
-# 3. Seed and index initial corpus into Elasticsearch
-python3 -m backend.app.engine.seed
+# Memasukkan corpus awal ke Elasticsearch dan membuat index
+python -m backend.app.engine.seed
 
-# 4. Start FastAPI backend server
+# Menjalankan backend API
 uvicorn backend.app.main:app --reload --port 8000
 ```
-
-- **Interactive API Documentation (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **API Health Check**: [http://localhost:8000/api/health](http://localhost:8000/api/health)
-
----
-
-## Corpus Crawling and Deduplication
-
-The committed corpus under `data/raw/` and `data/processed/` is produced by real
-HTTP crawling against three live tourism portals. No article text is generated
-locally.
-
-```bash
-# 1. Harvest article URLs from the live sitemaps of each source
-python3 -m crawler.sitemap_harvester --per-source 300 250 200
-
-# 2. Crawl the harvested URLs and write data/raw/corpus_raw.json + .csv
-python3 -m crawler.run_crawler --per-source 300 250 200 --workers 3
-
-# 3. Deduplicate and publish data/processed/corpus_clean.json + .csv
-python3 scripts/check_duplicates.py
+Jika PowerShell menolak aktivasi virtual environment, jalankan perintah berikut pada terminal yang sama:
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
 ```
-
-- `crawler/sitemap_harvester.py` records provenance for every URL in
-  `crawler/url_pools.json` (source sitemap and harvest timestamp).
-- `crawler/classify.py` derives `location` and `category` from the article URL,
-  title, and body instead of hard-coding them per spider.
-- `scripts/check_duplicates.py` applies SHA-256 exact matching plus blended
-  character 5-gram and token Jaccard similarity (>0.95) and regenerates
-  `docs/evidence/duplicate_report.md`.
-
+Linux / macOS
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python -m backend.app.engine.seed
+uvicorn backend.app.main:app --reload --port 8000
+```
+Setelah backend berjalan, endpoint berikut dapat dibuka:
+Dokumentasi API: http://localhost:8000/docs
+Health check: http://localhost:8000/api/health
 ---
+6. Menjalankan Frontend
+Buka terminal baru, kemudian jalankan dari direktori utama proyek:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Vite akan menampilkan alamat lokal pada terminal. Umumnya aplikasi dapat dibuka melalui:
+```text
+http://localhost:3000
+```
+Gunakan alamat yang benar-benar ditampilkan oleh Vite jika port tersebut berubah.
+---
+7. Menjalankan Seluruh Aplikasi dengan Docker Compose
+Jika konfigurasi `docker-compose.yml` menyediakan service frontend, backend, dan Elasticsearch, seluruh aplikasi dapat dijalankan dari direktori utama:
+```bash
+docker compose up --build
+```
+Untuk menjalankannya di latar belakang:
+```bash
+docker compose up -d --build
+```
+Periksa status service:
+```bash
+docker compose ps
+```
+Untuk menghentikan service:
+```bash
+docker compose down
+```
+Untuk melihat log:
+```bash
+docker compose logs -f
+```
+---
+8. Cara Menggunakan Search Engine
+Pastikan Elasticsearch sudah aktif.
+Pastikan data corpus sudah dimasukkan ke Elasticsearch dengan menjalankan proses seed.
+Jalankan backend FastAPI pada port `8000`.
+Jalankan frontend melalui Vite atau jalankan seluruh service menggunakan Docker Compose.
+Buka alamat frontend di browser.
+Masukkan kata kunci wisata pada kolom pencarian.
+Pilih model pencarian atau mode perbandingan yang tersedia.
+Periksa daftar dokumen, skor relevansi, dan cuplikan teks hasil pencarian.
+---
+9. Contoh Query dan Hasil Pencarian
+Berikut contoh query dan contoh dokumen teratas yang tercantum dalam demonstrasi proyek.
+Query	Kategori	Hasil teratas BM25	Hasil teratas LM Dirichlet
+`curug bogor alami`	Wisata alam	Pesona Keindahan Curug Leuwi Hejo Bogor	Sensasi Sejuk Tujuh Tingkat Air Terjun Curug Cilember Bogor
+`pantai pasir putih bali`	Wisata bahari	Eksotisme Pasir Putih Pantai Kuta Bali	Romantisme Senja dan Mistisisme Pantai Parangtritis Jogja
+`candi peninggalan mataram kuno`	Wisata budaya	Kemegahan Candi Borobudur Warisan Mataram Kuno di Magelang	Situs Sejarah Candi Gedong Songo di Lereng Gunung Ungaran
+`snorkeling terumbu karang`	Wisata bahari	Surga Bawah Laut dan Snorkeling di Kepulauan Raja Ampat	Berenang Bersama Ubur-ubur Tanpa Sengat di Pulau Kakaban Derawan
+`kawah belerang danau toska`	Wisata alam	Pesona Api Biru dan Danau Kawah Ijen Banyuwangi	Pesona Kawah Ratu dan Gunung Tangkuban Parahu Bandung
+Catatan: tabel di atas merupakan contoh hasil demonstrasi yang didokumentasikan pada proyek. Hasil aktual dapat berubah sesuai isi index, corpus, dan konfigurasi pencarian saat sistem dijalankan.
+---
+10. Crawling dan Pengolahan Dataset
+Corpus artikel dikumpulkan dari beberapa portal wisata. Jika ingin menjalankan ulang proses pengumpulan data:
+```bash
+# Mengambil daftar URL artikel dari sitemap
+python -m crawler.sitemap_harvester --per-source 300 250 200
 
-## Automated Tests & Quality Verification
+# Melakukan crawling artikel
+python -m crawler.run_crawler --per-source 300 250 200 --workers 3
 
-Run the complete test suite (68 unit tests):
+# Memeriksa duplikasi dan menghasilkan corpus bersih
+python scripts/check_duplicates.py
+```
+File data utama:
+`data/raw/` — data hasil crawling sebelum dibersihkan.
+`data/processed/` — data corpus yang telah diproses dan dideduplikasi.
+`data/ground_truth/` — query pengujian dan penilaian relevansi.
+---
+11. Pengujian
+Menjalankan unit test:
 ```bash
 pytest tests/ -v
-# or
+```
+Atau:
+```bash
 make test
 ```
-
-Run the 7-Gate Quality Pipeline Verification:
+Menjalankan pemeriksaan pipeline:
 ```bash
-python3 scripts/verify_pipeline.py
-# or
+python scripts/verify_pipeline.py
+```
+Atau:
+```bash
 make verify
 ```
-
-The pre-flight gatekeeper enforces:
-1. Directory and scaffolding integrity
-2. Dependency declarations in `requirements.txt`
-3. Makefile automation targets
-4. Clean Text Policy (zero decorative icons/emojis)
-5. No Artificial Timelines Rule
-6. AGENTS.md protocol compliance
-7. Core retrieval and evaluation sanity checks
-
 ---
-
-## Sample Queries and Demonstration
-
-| Query | Category | Model 1 (BM25) Top Result | Model 2 (LM Dirichlet) Top Result |
-| :--- | :--- | :--- | :--- |
-| `curug bogor alami` | Wisata Alam (Air Terjun) | Pesona Keindahan Curug Leuwi Hejo Bogor | Sensasi Sejuk Tujuh Tingkat Air Terjun Curug Cilember Bogor |
-| `pantai pasir putih bali` | Wisata Bahari (Pantai) | Eksotisme Pasir Putih Pantai Kuta Bali | Romantisme Senja dan Mistisisme Pantai Parangtritis Jogja |
-| `candi peninggalan mataram kuno` | Wisata Budaya (Candi) | Kemegahan Candi Borobudur Warisan Mataram Kuno di Magelang | Situs Sejarah Candi Gedong Songo di Lereng Gunung Ungaran |
-| `snorkeling terumbu karang` | Wisata Bahari (Diving) | Surga Bawah Laut dan Snorkeling di Kepulauan Raja Ampat | Berenang Bersama Ubur-ubur Tanpa Sengat di Pulau Kakaban Derawan |
-| `kawah belerang danau toska` | Wisata Alam (Gunung) | Pesona Api Biru dan Danau Kawah Ijen Banyuwangi | Pesona Kawah Ratu dan Gunung Tangkuban Parahu Bandung |
-
----
-
-## Repository Structure
-
-```
+12. Struktur Repository
+```text
 mesin-pencari-wisata-nusantara/
 ├── backend/
-│   ├── app/
-│   │   ├── engine/
-│   │   │   ├── preprocessor.py       # PySastrawi + domain cleaning
-│   │   │   ├── indexer.py            # Dual-index manager & posting lists
-│   │   │   ├── searcher.py           # BM25, LM Dirichlet, & Baseline execution
-│   │   │   ├── query_expansion.py    # 45-entry synonym dictionary
-│   │   │   ├── rocchio.py            # Relevance feedback with term vectors
-│   │   │   └── seed.py               # Local corpus ingestion runner
-│   │   ├── api/
-│   │   │   ├── routes.py             # FastAPI REST endpoints
-│   │   │   └── schemas.py            # Pydantic data schemas
-│   │   └── main.py                   # Application entrypoint & CORS
-│   └── Dockerfile
-├── crawler/                          # Multi-source web spiders (Member 3)
-│   ├── sitemap_harvester.py          # Live sitemap URL harvester
-│   ├── url_pools.json                # Harvested article URLs + provenance
-│   ├── classify.py                   # Location and category inference
-│   ├── run_crawler.py                # Concurrent crawler runner
-│   └── spiders/                      # NativeIndonesia, Indonesia.travel, AnekaTempatWisata
+│   └── app/
+│       ├── engine/          # Preprocessing, indexing, search, dan model IR
+│       ├── api/             # Endpoint dan schema FastAPI
+│       └── main.py          # Entry point backend
+├── crawler/                 # Sitemap harvester dan crawler artikel
 ├── data/
-│   ├── raw/                          # Crawled raw corpus (Member 3)
-│   ├── processed/                    # Clean deduplicated corpus
-│   └── ground_truth/                 # Test queries and qrels (Member 4)
+│   ├── raw/                 # Corpus mentah
+│   ├── processed/           # Corpus hasil preprocessing
+│   └── ground_truth/        # Query dan penilaian relevansi
 ├── docs/
-│   ├── evidence/                     # Screenshots, logs, deduplication reports
-│   ├── report/                       # Academic report Bab I–V (Member 4)
-│   ├── slides/                       # Presentation slide deck (Member 1)
-│   ├── TEAM_WORKFLOW.md              # Living team governance
-│   └── PROGRESS.md                   # 10-component progress tracker
-├── frontend/                         # React 18 + Vite web UI (Member 1)
-├── scripts/
-│   └── verify_pipeline.py            # 7-Gate pre-flight quality gatekeeper
-├── tests/                            # Automated pytest suite (68 tests)
-├── .github/
-│   ├── workflows/ci.yml              # GitHub Actions CI workflow
-│   └── pull_request_template.md      # PR submission template
-├── docker-compose.yml                # Full stack container orchestration
-├── Makefile                          # Unified project commands
-├── requirements.txt                  # Python dependencies
-└── README.md                         # Project documentation
+│   ├── evidence/            # Bukti pengujian dan laporan deduplikasi
+│   ├── report/              # Laporan proyek
+│   └── slides/              # Materi presentasi
+├── frontend/                # Aplikasi React dan Vite
+├── scripts/                 # Script verifikasi dan utilitas
+├── tests/                   # Unit test
+├── docker-compose.yml       # Konfigurasi service Docker
+├── requirements.txt         # Dependency Python
+├── Makefile                 # Perintah otomasi
+└── README.md                # Dokumentasi proyek
 ```
-
 ---
-
-## License & Academic Disclaimer
-
-Developed for academic evaluation purposes in the **Praktikum Penelusuran Informasi 2025/2026** course at **FMIPA Universitas Syiah Kuala**. All crawled article content belongs to their respective original publication sources.
+13. Lisensi dan Keterangan Akademik
+Proyek ini dibuat untuk keperluan akademik pada mata kuliah Praktikum Penelusuran Informasi 2025/2026, FMIPA, Universitas Syiah Kuala. Konten artikel yang dikumpulkan melalui crawling tetap merupakan milik dan hak cipta masing-masing sumber publikasi.
