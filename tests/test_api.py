@@ -308,3 +308,69 @@ def test_evaluation_endpoint():
     data = response.json()
     assert "available" in data
     assert "benchmarks" in data
+
+
+class _FakeInfoClient:
+    """Fake elasticsearch client whose info() can be scripted per test."""
+
+    def __init__(self, info_result=None, info_error=None):
+        self._info_result = info_result
+        self._info_error = info_error
+
+    def info(self):
+        if self._info_error is not None:
+            raise self._info_error
+        return self._info_result
+
+
+def test_startup_guard_flags_header_incompatibility():
+    """A 9.x client against an 8.x server fails with the media-type error."""
+    from backend.app.main import elasticsearch_client_mismatch
+
+    error = Exception(
+        "BadRequestError(400, 'media_type_header_exception', "
+        "'Invalid media-type value on headers [Accept, Content-Type]', "
+        "Accept version must be either version 8 or 7, but found 9. "
+        "Accept=application/vnd.elasticsearch+json; compatible-with=9)"
+    )
+    message = elasticsearch_client_mismatch(
+        client_factory=lambda: _FakeInfoClient(info_error=error)
+    )
+    assert message is not None
+    assert "virtualenv" in message
+
+
+def test_startup_guard_flags_major_version_mismatch():
+    from backend.app.main import elasticsearch_client_mismatch
+
+    message = elasticsearch_client_mismatch(
+        client_factory=lambda: _FakeInfoClient(
+            info_result={"version": {"number": "8.13.4"}}
+        ),
+        client_version=(9, 0, 0),
+    )
+    assert message is not None
+    assert "8.13.4" in message
+
+
+def test_startup_guard_passes_on_matching_versions():
+    from backend.app.main import elasticsearch_client_mismatch
+
+    message = elasticsearch_client_mismatch(
+        client_factory=lambda: _FakeInfoClient(
+            info_result={"version": {"number": "8.13.4"}}
+        ),
+        client_version=(8, 19, 3),
+    )
+    assert message is None
+
+
+def test_startup_guard_fails_open_when_cluster_unreachable():
+    from backend.app.main import elasticsearch_client_mismatch
+
+    message = elasticsearch_client_mismatch(
+        client_factory=lambda: _FakeInfoClient(
+            info_error=ConnectionError("connection refused")
+        )
+    )
+    assert message is None

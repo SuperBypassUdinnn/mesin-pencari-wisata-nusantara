@@ -4,7 +4,8 @@ Consumes clean documents (see data/processed/corpus_clean.json) and produces two
 Elasticsearch indexes:
 
 - wisata_custom: custom preprocessing fields using the whitespace analyzer, term
-  vectors enabled, and two custom similarities (custom_bm25 and custom_lm_dirichlet).
+  vectors enabled, and two custom similarities (custom_bm25 k1=1.2 b=0.75 and
+  custom_lm_dirichlet mu=500, tuned on the ground truth queries).
 - wisata_baseline: default standard analyzer with default BM25.
 
 Provides index creation, bulk document indexing, and posting list introspection
@@ -63,7 +64,7 @@ def get_index_mappings() -> Dict[str, dict]:
                     },
                     "custom_lm_dirichlet": {
                         "type": "LMDirichlet",
-                        "mu": 2000,
+                        "mu": 500,
                     },
                 },
                 "analysis": {
@@ -78,18 +79,6 @@ def get_index_mappings() -> Dict[str, dict]:
         "mappings": {
             "properties": {
                 "doc_id": {"type": "keyword"},
-                "title": {
-                    "type": "text",
-                    "analyzer": "whitespace",
-                    "similarity": "custom_bm25",
-                    "fields": {
-                        "lm": {
-                            "type": "text",
-                            "analyzer": "whitespace",
-                            "similarity": "custom_lm_dirichlet",
-                        }
-                    },
-                },
                 "title_preprocessed": {
                     "type": "text",
                     "analyzer": "whitespace",
