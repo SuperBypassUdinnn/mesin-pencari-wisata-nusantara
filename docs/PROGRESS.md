@@ -18,6 +18,7 @@ Living checklist tracking all 10 UAS evaluation components across 4 team members
 ## 2. Custom Preprocessing (15%) — Member 2 Lead
 - [x] Implement HTML, emoji, ticket price, and operational hours cleaning
 - [x] Implement domain stopword removal with tourism whitelist
+- [x] Preserve Indonesian negation words (tidak, bukan, bukanlah, jangan, tanpa, belum, tak) through stopword filtering
 - [x] Implement PySastrawi Indonesian morphological stemming
 - [x] Integrate with Elasticsearch WhitespaceAnalyzer
 - [x] Provide side-by-side preprocessing inspection utility

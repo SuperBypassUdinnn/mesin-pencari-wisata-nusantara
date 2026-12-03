@@ -12,7 +12,8 @@ Pipeline stages:
     5. Operational hours removal (e.g. "08.00-17.00 WIB")
     6. Non-alphanumeric character cleanup
     7. Whitespace tokenization
-    8. Travel stopword filtering with tourism-domain whitelist
+    8. Travel stopword filtering with tourism-domain whitelist and negation
+       preservation
     9. PySastrawi Indonesian morphological stemming
 
 The Sastrawi StemmerFactory is instantiated once as a module-level singleton
@@ -87,6 +88,25 @@ WHITELIST = {
 }
 
 # ---------------------------------------------------------------------------
+# Preserved stopwords: semantically critical function words that survive the
+# Sastrawi stopword list. Dropping Indonesian negations flips the meaning of
+# phrases such as "pantai tidak ramai" into "pantai ramai", so they are kept
+# through filtering (and still stemmed, e.g. "bukanlah" -> "bukan").
+# ---------------------------------------------------------------------------
+
+PRESERVED_STOPWORDS = {
+    "tidak",
+    "bukan",
+    "bukanlah",
+    "jangan",
+    "tanpa",
+    "belum",
+    "tak",
+}
+
+KEPT_TOKENS = WHITELIST | PRESERVED_STOPWORDS
+
+# ---------------------------------------------------------------------------
 # Compiled cleaning regex patterns
 # ---------------------------------------------------------------------------
 
@@ -136,11 +156,11 @@ def preprocess_text(text: str) -> str:
     """Preprocess raw Indonesian tourism text into space-delimited stemmed tokens.
 
     Stages: case folding, cleaning regexes, tokenization, travel stopword
-    filtering (whitelist-aware), and PySastrawi stemming.
+    filtering (whitelist-aware, negation-preserving), and PySastrawi stemming.
     """
     tokens = _clean(text).split()
     filtered = [
-        token for token in tokens if token not in STOPWORDS or token in WHITELIST
+        token for token in tokens if token not in STOPWORDS or token in KEPT_TOKENS
     ]
     stemmed = [
         token if token in WHITELIST else STEMMER.stem(token) for token in filtered
@@ -156,7 +176,8 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
         case_folded:  text after lowercasing
         cleaned:      text after all regex cleaning and whitespace collapse
         tokens:       whitespace tokens after cleaning
-        filtered:     tokens after travel stopword filtering (whitelist kept)
+        filtered:     tokens after travel stopword filtering (whitelist and
+                      negation words kept)
         stemmed:      final PySastrawi stemmed tokens (whitelist kept verbatim)
     """
     case_folded = text.lower()
@@ -170,7 +191,7 @@ def inspect_preprocessing(text: str) -> Dict[str, object]:
 
     tokens = cleaned.split()
     filtered = [
-        token for token in tokens if token not in STOPWORDS or token in WHITELIST
+        token for token in tokens if token not in STOPWORDS or token in KEPT_TOKENS
     ]
     stemmed = [
         token if token in WHITELIST else STEMMER.stem(token) for token in filtered

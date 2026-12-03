@@ -21,3 +21,26 @@ def test_inspect_preprocessing():
     result = inspect_preprocessing(sample)
     assert "raw" in result and "tokens" in result and "stemmed" in result
     assert isinstance(result["tokens"], list)
+
+
+def test_negation_words_survive_stopword_filtering():
+    """Regression: Sastrawi drops negations, flipping phrases like 'tidak ramai'."""
+    processed = preprocess_text("pantai tidak ramai dengan pemandangan indah")
+    assert "tidak" in processed.split()
+
+    processed = preprocess_text("wisata tanpa biaya masuk dan bukan pantai biasa")
+    words = processed.split()
+    assert "tanpa" in words and "bukan" in words
+
+
+def test_negation_preserved_in_inspection_steps():
+    result = inspect_preprocessing("lokasi belum ramai, jangan datang saat hujan")
+    assert "belum" in result["filtered"]
+    assert "jangan" in result["filtered"]
+    assert "belum" in result["stemmed"]
+    assert "jangan" in result["stemmed"]
+
+
+def test_bukanlah_stems_to_bukan():
+    processed = preprocess_text("pemandangan bukanlah yang biasa")
+    assert "bukan" in processed.split()
