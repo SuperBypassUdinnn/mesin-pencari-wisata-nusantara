@@ -36,10 +36,10 @@ Living checklist tracking all 10 UAS evaluation components across 4 team members
 - [x] Integrate Elasticsearch _termvectors for relevance feedback
 
 ## 5. System Evaluation (15%) — Member 4 Lead
-- [ ] Define >= 10 test queries spanning tourism categories
-- [ ] Annotate manual binary relevance judgments (qrels.csv)
-- [ ] Implement automated evaluator (Precision@10, Recall, F1, MAP)
-- [ ] Produce comparison table across all 3 model configurations
+- [x] Define >= 10 test queries spanning tourism categories
+- [x] Annotate manual binary relevance judgments (qrels.csv)
+- [x] Implement automated evaluator (Precision@10, Recall, F1, MAP)
+- [x] Produce comparison table across all 3 model configurations
 
 ## 6. Search User Interface (10%) — Member 1 Lead
 - [ ] Build React 18 + Vite + Tailwind CSS search page

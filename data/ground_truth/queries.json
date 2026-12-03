@@ -1,0 +1,74 @@
+[
+  {
+    "query_id": "Q01",
+    "query": "wisata pantai pasir putih",
+    "category": "Wisata Bahari",
+    "description": "White-sand beaches and coastal destinations across Indonesia"
+  },
+  {
+    "query_id": "Q02",
+    "query": "curug air terjun jawa tengah",
+    "category": "Wisata Alam",
+    "description": "Waterfalls (curug and air terjun) in Central Java"
+  },
+  {
+    "query_id": "Q03",
+    "query": "candi bersejarah yogyakarta",
+    "category": "Wisata Budaya",
+    "description": "Historical Hindu and Buddhist temples in Yogyakarta and nearby heritage areas"
+  },
+  {
+    "query_id": "Q04",
+    "query": "pendakian gunung jawa timur",
+    "category": "Wisata Alam",
+    "description": "Mountain hiking routes and volcanic peaks in East Java"
+  },
+  {
+    "query_id": "Q05",
+    "query": "wisata kuliner khas bandung",
+    "category": "Wisata Kuliner",
+    "description": "Culinary attractions and Sundanese food spots in Bandung"
+  },
+  {
+    "query_id": "Q06",
+    "query": "museum sejarah budaya",
+    "category": "Wisata Budaya",
+    "description": "Historical and cultural museums across Indonesian cities"
+  },
+  {
+    "query_id": "Q07",
+    "query": "desa wisata alam budaya",
+    "category": "Wisata Budaya",
+    "description": "Community-based nature and cultural tourism villages"
+  },
+  {
+    "query_id": "Q08",
+    "query": "danau kawah wisata alam",
+    "category": "Wisata Alam",
+    "description": "Volcanic crater lakes and scenic natural lakes in Indonesia"
+  },
+  {
+    "query_id": "Q09",
+    "query": "taman bermain wisata keluarga",
+    "category": "Wisata Buatan",
+    "description": "Family theme parks, waterparks, and recreational gardens"
+  },
+  {
+    "query_id": "Q10",
+    "query": "snorkeling terumbu karang pulau",
+    "category": "Wisata Bahari",
+    "description": "Snorkeling spots, coral reefs, and tropical island beaches"
+  },
+  {
+    "query_id": "Q11",
+    "query": "wisata pantai lombok",
+    "category": "Wisata Bahari",
+    "description": "Beach and island tourism destinations in Lombok"
+  },
+  {
+    "query_id": "Q12",
+    "query": "makanan khas oleh oleh daerah",
+    "category": "Wisata Kuliner",
+    "description": "Traditional regional foods and local travel souvenirs"
+  }
+]

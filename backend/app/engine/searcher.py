@@ -77,16 +77,27 @@ def build_search_query(query_text: str, model: str, top_k: int = 10) -> dict:
     Returns a dict with "index" (target index name) and "body" (request body
     suitable for es_client.search(index=..., body=...)).
 
-    For bm25 and lm_dirichlet the query runs on wisata_custom against
-    title and content_preprocessed. For baseline the query runs on
+    For bm25 the query runs on wisata_custom against title and
+    content_preprocessed (custom_bm25). For lm_dirichlet it targets the .lm
+    sub-fields on wisata_custom (custom_lm_dirichlet). For baseline it runs on
     wisata_baseline against raw title and content.
     """
     index_name = _index_for_model(model)
+    normalized = model.lower()
 
-    if index_name == INDEX_CUSTOM:
+    if normalized == MODEL_LM_DIRICHLET:
+        search_fields = ["title.lm", "content_preprocessed.lm"]
+        highlight_fields = ["title", "content_preprocessed"]
+    elif index_name == INDEX_CUSTOM:
         search_fields = ["title", "content_preprocessed"]
+        highlight_fields = search_fields
     else:
         search_fields = ["title", "content"]
+        highlight_fields = search_fields
+
+    highlight = _highlight_config(highlight_fields)
+    if normalized == MODEL_LM_DIRICHLET:
+        highlight["require_field_match"] = False
 
     body = {
         "query": {
@@ -96,7 +107,7 @@ def build_search_query(query_text: str, model: str, top_k: int = 10) -> dict:
             }
         },
         "size": top_k,
-        "highlight": _highlight_config(search_fields),
+        "highlight": highlight,
     }
 
     return {"index": index_name, "body": body}
