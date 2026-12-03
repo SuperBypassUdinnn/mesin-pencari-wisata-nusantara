@@ -78,12 +78,30 @@ def get_index_mappings() -> Dict[str, dict]:
         "mappings": {
             "properties": {
                 "doc_id": {"type": "keyword"},
-                "title": {"type": "text", "analyzer": "whitespace"},
+                "title": {
+                    "type": "text",
+                    "analyzer": "whitespace",
+                    "similarity": "custom_bm25",
+                    "fields": {
+                        "lm": {
+                            "type": "text",
+                            "analyzer": "whitespace",
+                            "similarity": "custom_lm_dirichlet",
+                        }
+                    },
+                },
                 "content_preprocessed": {
                     "type": "text",
                     "analyzer": "whitespace",
                     "term_vector": "with_positions_offsets_payloads",
                     "similarity": "custom_bm25",
+                    "fields": {
+                        "lm": {
+                            "type": "text",
+                            "analyzer": "whitespace",
+                            "similarity": "custom_lm_dirichlet",
+                        }
+                    },
                 },
                 "url": {"type": "keyword"},
                 "source": {"type": "keyword"},

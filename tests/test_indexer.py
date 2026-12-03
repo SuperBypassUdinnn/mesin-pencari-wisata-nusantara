@@ -16,9 +16,15 @@ def test_index_mappings_configuration():
     assert "similarity" in custom_settings["index"]
     assert "custom_bm25" in custom_settings["index"]["similarity"]
     assert "custom_lm_dirichlet" in custom_settings["index"]["similarity"]
-    # Check term_vector enabled
+    # Check term_vector enabled and separate BM25 vs LM Dirichlet field similarities
     custom_props = mappings["wisata_custom"]["mappings"]["properties"]
     assert custom_props["content_preprocessed"]["term_vector"] == "with_positions_offsets_payloads"
+    assert custom_props["content_preprocessed"]["similarity"] == "custom_bm25"
+    assert (
+        custom_props["content_preprocessed"]["fields"]["lm"]["similarity"]
+        == "custom_lm_dirichlet"
+    )
+    assert custom_props["title"]["fields"]["lm"]["similarity"] == "custom_lm_dirichlet"
 
 def test_build_bulk_actions():
     sample_doc = {

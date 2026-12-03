@@ -27,10 +27,17 @@ class FakeObjectApiResponse:
 def test_build_search_query_bm25_vs_lm_vs_baseline():
     q_bm25 = build_search_query(query_text="pantai pasir putih", model="bm25", top_k=10)
     assert q_bm25["index"] == "wisata_custom"
-    assert "content_preprocessed" in str(q_bm25["body"])
+    assert q_bm25["body"]["query"]["multi_match"]["fields"] == [
+        "title",
+        "content_preprocessed",
+    ]
 
     q_lm = build_search_query(query_text="pantai pasir putih", model="lm_dirichlet", top_k=10)
     assert q_lm["index"] == "wisata_custom"
+    assert q_lm["body"]["query"]["multi_match"]["fields"] == [
+        "title.lm",
+        "content_preprocessed.lm",
+    ]
 
     q_baseline = build_search_query(query_text="pantai pasir putih", model="baseline", top_k=10)
     assert q_baseline["index"] == "wisata_baseline"
