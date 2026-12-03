@@ -17,7 +17,7 @@ The objective of this project is to build an end-to-end Indonesian Vertical Sear
 The search engine compares two ranked retrieval models from distinct similarity families (**Okapi BM25** and **Language Modeling with Bayesian Dirichlet Smoothing (LM Dirichlet)**), evaluated against a **StandardAnalyzer baseline**. The system also implements a domain-specific **Query Expansion** module (15+ synonym pairs) and an interactive **Rocchio Relevance Feedback** algorithm using document term vectors. An interactive **React + Vite + Tailwind CSS** web application provides real-time search, side-by-side algorithmic split comparison, keyword snippet highlighting, and an evaluation metrics dashboard. The entire application is containerized with **Docker Compose** for seamless, single-command portability.
 
 ### Key Success Criteria:
-1. **Corpus Quality & Scale**: Crawl 600 to 800 Indonesian tourism articles across multiple established travel portals (**NativeIndonesia.com**, **Indonesia.travel**, and **Wisato.id**). Ensure at least 500 unique documents remain after rigorous text deduplication (>95% similarity threshold).
+1. **Corpus Quality & Scale**: Crawl 600 to 800 Indonesian tourism articles across multiple established travel portals (**NativeIndonesia.com**, **Indonesia.travel**, and **AnekaTempatWisata.com**). Ensure at least 500 unique documents remain after rigorous text deduplication (>95% similarity threshold).
 2. **Custom Domain Preprocessing**: A tailored pipeline featuring domain cleaning (sanitizing ticket prices, operational hours, HTML, emojis), custom travel stopwords, and **PySastrawi** Indonesian morphological stemming. Integrated into Lucene as pre-tokenized fields indexed with `WhitespaceAnalyzer`.
 3. **Dual Ranked Retrieval Models**:
    - Probabilistic Lexical: **Okapi BM25** ($k_1=1.2, b=0.75$).
@@ -182,7 +182,7 @@ Member 1 is the technical owner of the user interface in `frontend/`. Built with
    - **Model Selector**: Switch between Single Model view (`BM25`, `LM Dirichlet`, `Baseline Standard`) and **Side-by-Side Split View** (displaying two models simultaneously in adjacent columns).
    - **Query Expansion Toggle**: Checkbox triggering Indonesian tourism synonym expansion with visual before/after query diff chips.
 2. **Search Result Card (`frontend/src/components/ResultCard.jsx`)**:
-   - Document title, source portal badge (`NativeIndonesia`, `IndonesiaTravel`, `Wisato`), retrieval rank, score, execution latency in milliseconds, and original external URL.
+   - Document title, source portal badge (`NativeIndonesia`, `IndonesiaTravel`, `AnekaTempatWisata`), retrieval rank, score, execution latency in milliseconds, and original external URL.
    - Text snippet with matched keyword highlighting.
    - **Interactive Relevance Feedback Controls**: Individual `[+ Relevant]` and `[- Non-Relevant]` toggle buttons per document.
    - **Rocchio Action Bar**: Fixed bottom bar active when at least one document is tagged, triggering dynamic query refinement.
@@ -207,7 +207,7 @@ Member 3 is the technical owner of data collection, text deduplication, ground-t
 - **Target Spiders**:
   1. `crawler/spiders/nativeindonesia.py`: ~300 comprehensive reviews of waterfalls (curug), beaches, hiking trails, and historical sites.
   2. `crawler/spiders/indonesiatravel.py`: ~250 official Indonesian Ministry of Tourism articles covering super-priority destinations and cultural heritage.
-  3. `crawler/spiders/wisato.py`: ~200 travel articles detailing popular tourist destinations, local attractions, and amenities.
+  3. `crawler/spiders/anekatempatwisata.py`: ~200 travel articles detailing popular tourist destinations, local attractions, and amenities.
 - **Document Schema**:
   ```json
   {
@@ -327,7 +327,7 @@ mesin-pencari-wisata-nusantara/
 │   ├── spiders/
 │   │   ├── nativeindonesia.py
 │   │   ├── indonesiatravel.py
-│   │   └── wisato.py
+│   │   └── anekatempatwisata.py
 │   └── run_crawler.py
 ├── data/
 │   ├── raw/

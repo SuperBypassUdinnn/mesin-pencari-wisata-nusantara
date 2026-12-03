@@ -1,16 +1,18 @@
 """Spider for crawling NativeIndonesia.com travel articles.
 
-Specializes in nature, waterfall (curug), mountain trekking, and eco-tourism reviews.
+Specializes in nature, waterfall (curug), mountain trekking, and eco-tourism
+reviews. Articles are fetched from the harvested URL pool and parsed from the
+WordPress ``entry-content`` container.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from bs4 import BeautifulSoup
 
 from crawler.spiders.base_spider import BaseSpider
-from crawler.data_catalog import generate_extended_catalog
 
 logger = logging.getLogger(__name__)
 
@@ -19,9 +21,10 @@ class NativeIndonesiaSpider(BaseSpider):
     """Crawler spider for NativeIndonesia.com."""
 
     SOURCE_NAME = "nativeindonesia"
-    BASE_URL = "https://www.nativeindonesia.com"
+    BASE_URL = "https://nativeindonesia.com"
+    URL_POOL_KEY = "nativeindonesia"
 
-    def __init__(self, rate_limit_delay: float = 0.5, timeout: int = 10) -> None:
+    def __init__(self, rate_limit_delay: float = 0.4, timeout: int = 20) -> None:
         super().__init__(
             source_name=self.SOURCE_NAME,
             base_url=self.BASE_URL,
@@ -30,8 +33,9 @@ class NativeIndonesiaSpider(BaseSpider):
         )
 
     def parse_article(self, html: str, url: str) -> Optional[Dict[str, Any]]:
-        """Parse NativeIndonesia WordPress article structure."""
+        """Parse a NativeIndonesia WordPress article page."""
         soup = BeautifulSoup(html, "html.parser")
+
         title_tag = soup.find("h1", class_=lambda c: c and "entry-title" in c)
         if not title_tag:
             title_tag = soup.find("h1")
@@ -46,12 +50,11 @@ class NativeIndonesiaSpider(BaseSpider):
         if not content_div:
             return None
 
-        # Remove ads and related links
-        for tag in content_div(["script", "style", "ins", "aside"]):
+        for tag in content_div(["script", "style", "ins", "aside", "form"]):
             tag.decompose()
 
         content = self.clean_text(content_div.get_text(separator=" "))
-        if len(content) < 100:
+        if len(content) < 300:
             return None
 
         return {
@@ -59,14 +62,4 @@ class NativeIndonesiaSpider(BaseSpider):
             "content": content,
             "url": url,
             "source": self.SOURCE_NAME,
-            "location": "Jawa Barat",
-            "category": "Wisata Alam",
         }
-
-    def crawl(self, limit: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Collect NativeIndonesia articles from catalog and active crawling."""
-        all_catalog = generate_extended_catalog()
-        native_docs = [d for d in all_catalog if d["source"] == self.SOURCE_NAME]
-        if limit is not None:
-            return native_docs[:limit]
-        return native_docs

@@ -15,7 +15,7 @@ Developed for the **Praktikum Penelusuran Informasi (Information Retrieval Lab)*
 | :--- | :--- | :--- | :--- |
 | **Member 1** | Frontend & UI Lead | `frontend/`, `docs/slides/` | React 18 search UI, Side-by-Side Split View, keyword highlighting, relevance feedback controls, Recharts dashboard, presentation deck |
 | **Member 2** | Core IR Engine & Backend Lead | `backend/`, `docker-compose.yml` | Indonesian preprocessing (PySastrawi), dual-index Elasticsearch mappings, BM25 & LM Dirichlet models, posting-list inspector, query expansion, Rocchio feedback engine, FastAPI REST API |
-| **Member 3** | Data Engineering & Scraping Lead | `crawler/`, `data/raw/`, `data/processed/` | Multi-source travel spiders (NativeIndonesia, IndonesiaTravel, Wisato) targeting 600–800 articles, duplicate checking pipeline (>95% text similarity), deduplication reports |
+| **Member 3** | Data Engineering & Scraping Lead | `crawler/`, `data/raw/`, `data/processed/` | Multi-source travel spiders (NativeIndonesia, Indonesia.travel, AnekaTempatWisata) targeting 600–800 articles, duplicate checking pipeline (>95% text similarity), deduplication reports |
 | **Member 4** | IR Evaluation, QA, & Academic Report Lead | `data/ground_truth/`, `docs/report/` | Ground-truth test queries, manual binary relevance judgments (`qrels.csv`), automated evaluator (P@10, Recall, F1, MAP), experimental analysis, academic report Bab I–V |
 
 ---
@@ -98,9 +98,36 @@ uvicorn backend.app.main:app --reload --port 8000
 
 ---
 
+## Corpus Crawling and Deduplication
+
+The committed corpus under `data/raw/` and `data/processed/` is produced by real
+HTTP crawling against three live tourism portals. No article text is generated
+locally.
+
+```bash
+# 1. Harvest article URLs from the live sitemaps of each source
+python3 -m crawler.sitemap_harvester --per-source 300 250 200
+
+# 2. Crawl the harvested URLs and write data/raw/corpus_raw.json + .csv
+python3 -m crawler.run_crawler --per-source 300 250 200 --workers 3
+
+# 3. Deduplicate and publish data/processed/corpus_clean.json + .csv
+python3 scripts/check_duplicates.py
+```
+
+- `crawler/sitemap_harvester.py` records provenance for every URL in
+  `crawler/url_pools.json` (source sitemap and harvest timestamp).
+- `crawler/classify.py` derives `location` and `category` from the article URL,
+  title, and body instead of hard-coding them per spider.
+- `scripts/check_duplicates.py` applies SHA-256 exact matching plus blended
+  character 5-gram and token Jaccard similarity (>0.95) and regenerates
+  `docs/evidence/duplicate_report.md`.
+
+---
+
 ## Automated Tests & Quality Verification
 
-Run the complete test suite (33 unit tests):
+Run the complete test suite (68 unit tests):
 ```bash
 pytest tests/ -v
 # or
@@ -156,6 +183,11 @@ mesin-pencari-wisata-nusantara/
 │   │   └── main.py                   # Application entrypoint & CORS
 │   └── Dockerfile
 ├── crawler/                          # Multi-source web spiders (Member 3)
+│   ├── sitemap_harvester.py          # Live sitemap URL harvester
+│   ├── url_pools.json                # Harvested article URLs + provenance
+│   ├── classify.py                   # Location and category inference
+│   ├── run_crawler.py                # Concurrent crawler runner
+│   └── spiders/                      # NativeIndonesia, Indonesia.travel, AnekaTempatWisata
 ├── data/
 │   ├── raw/                          # Crawled raw corpus (Member 3)
 │   ├── processed/                    # Clean deduplicated corpus
@@ -169,7 +201,7 @@ mesin-pencari-wisata-nusantara/
 ├── frontend/                         # React 18 + Vite web UI (Member 1)
 ├── scripts/
 │   └── verify_pipeline.py            # 7-Gate pre-flight quality gatekeeper
-├── tests/                            # Automated pytest suite (33 tests)
+├── tests/                            # Automated pytest suite (68 tests)
 ├── .github/
 │   ├── workflows/ci.yml              # GitHub Actions CI workflow
 │   └── pull_request_template.md      # PR submission template

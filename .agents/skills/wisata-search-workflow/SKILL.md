@@ -11,7 +11,7 @@ This skill directs AI agents and team members working on the **Indonesian Touris
 
 ## Trigger Keywords
 
-`wisata nusantara`, `travel search`, `mesin pencari wisata`, `crawling`, `nativeindonesia`, `indonesiatravel`, `wisato`, `bm25`, `lm dirichlet`, `sastrawi`, `rocchio`, `evaluator`, `qrels`, `map`, `precision`, `verify pipeline`
+`wisata nusantara`, `travel search`, `mesin pencari wisata`, `crawling`, `nativeindonesia`, `indonesiatravel`, `anekatempatwisata`, `bm25`, `lm dirichlet`, `sastrawi`, `rocchio`, `evaluator`, `qrels`, `map`, `precision`, `verify pipeline`
 
 ---
 
@@ -23,7 +23,7 @@ Before starting any task, determine which member is being assisted:
 | :--- | :--- | :--- | :--- | :--- |
 | **Member 1** | Frontend & UI Lead | `frontend/`<br>`docs/slides/` | `feature/frontend-ui` | React 18, Vite, Tailwind CSS, Side-by-Side Split View (BM25 vs LM Dirichlet vs Baseline), snippet highlighting, Rocchio feedback buttons, Recharts dashboard, slide presentasi |
 | **Member 2** | Core IR & Backend Lead | `backend/`<br>`docker-compose.yml` | `feature/core-ir-engine` | Custom travel preprocessing (PySastrawi), dual-index Elasticsearch mappings, BM25 & LM Dirichlet retrieval, posting-list inspector, query expansion, Rocchio engine, FastAPI, Docker |
-| **Member 3** | Data Engineering & Scraping Lead | `crawler/`<br>`data/raw/`<br>`data/processed/`<br>`docs/evidence/` | `feature/crawler-data` | Multi-source travel spiders (NativeIndonesia, IndonesiaTravel, Wisato) targeting 600–800 docs, deduplication pipeline (>95% text similarity), raw & clean corpora, duplicate verification report |
+| **Member 3** | Data Engineering & Scraping Lead | `crawler/`<br>`data/raw/`<br>`data/processed/`<br>`docs/evidence/` | `feature/crawler-data` | Multi-source travel spiders (NativeIndonesia, Indonesia.travel, AnekaTempatWisata) targeting 600–800 docs, deduplication pipeline (>95% text similarity), raw & clean corpora, duplicate verification report |
 | **Member 4** | IR Evaluation, QA, & Academic Report Lead | `data/ground_truth/`<br>`docs/report/` | `feature/evaluation-report` | 10–15 test queries, manual binary relevance judgments (`qrels.csv`), automated evaluator (P@10, Recall, F1, MAP), experimental comparative analysis, academic report Bab I–V |
 
 ---
