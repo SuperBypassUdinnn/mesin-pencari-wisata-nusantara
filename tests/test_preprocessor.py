@@ -82,3 +82,23 @@ def test_kept_tokens_covers_whitelist_and_protected():
     assert WHITELIST.issubset(KEPT_TOKENS)
     assert PRESERVED_STOPWORDS.issubset(KEPT_TOKENS)
     assert "tidak" in PRESERVED_STOPWORDS and "di" in PRESERVED_STOPWORDS
+
+
+def test_destination_names_survive_stemming():
+    """Regression: Sastrawi mangles place names (bali -> bal, maluku -> malu)."""
+    processed = preprocess_text("wisata bali dan pantai di maluku serta gunung semeru")
+    words = processed.split()
+    for word in ("bali", "maluku", "semeru", "pantai", "wisata", "gunung"):
+        assert word in words, word
+
+
+def test_more_place_names_survive_stemming():
+    processed = preprocess_text("pulau derawan di kalimantan dan pantai mentawai")
+    words = processed.split()
+    assert "derawan" in words and "mentawai" in words and "pulau" in words
+
+
+def test_bare_number_tokens_are_removed():
+    processed = preprocess_text("dibuka sejak 2016 dengan 100 spot dan 3142 mdpl")
+    assert not any(token.isdigit() for token in processed.split())
+    assert "spot" in processed.split() and "mdpl" in processed.split()
