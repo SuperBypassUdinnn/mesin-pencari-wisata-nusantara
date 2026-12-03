@@ -44,3 +44,41 @@ def test_negation_preserved_in_inspection_steps():
 def test_bukanlah_stems_to_bukan():
     processed = preprocess_text("pemandangan bukanlah yang biasa")
     assert "bukan" in processed.split()
+
+
+def test_protected_stopwords_across_categories():
+    """Protected function words from every category survive filtering."""
+    processed = preprocess_text(
+        "pantai hanya dibuka jika cuaca cerah, paling dekat dari stasiun "
+        "dan tetap gratis untuk semua pengunjung sampai sore"
+    )
+    words = processed.split()
+    for word in (
+        "hanya",      # limiter
+        "jika",       # conditional
+        "paling",     # comparative
+        "dekat",      # location
+        "dari",       # direction
+        "untuk",      # relation
+        "semua",      # limiter
+        "sampai",     # conditional
+    ):
+        assert word in words, word
+
+    processed = preprocess_text("jalan menuju puncak lebih menantang di pagi hari")
+    words = processed.split()
+    # "menuju" stems to "tuju" (Sastrawi); queries stem identically, so the
+    # document and query forms still normalize to the same token.
+    assert "tuju" in words and "lebih" in words and "di" in words
+
+
+def test_kept_tokens_covers_whitelist_and_protected():
+    from backend.app.engine.preprocessor import (
+        KEPT_TOKENS,
+        PRESERVED_STOPWORDS,
+        WHITELIST,
+    )
+
+    assert WHITELIST.issubset(KEPT_TOKENS)
+    assert PRESERVED_STOPWORDS.issubset(KEPT_TOKENS)
+    assert "tidak" in PRESERVED_STOPWORDS and "di" in PRESERVED_STOPWORDS

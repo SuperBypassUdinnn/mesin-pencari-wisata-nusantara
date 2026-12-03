@@ -19,6 +19,7 @@ Living checklist tracking all 10 UAS evaluation components across 4 team members
 - [x] Implement HTML, emoji, ticket price, and operational hours cleaning
 - [x] Implement domain stopword removal with tourism whitelist
 - [x] Preserve Indonesian negation words (tidak, bukan, bukanlah, jangan, tanpa, belum, tak) through stopword filtering
+- [x] Preserve protected stopwords across categories (negation, limiter, comparative, conditional, direction/location, relation)
 - [x] Implement PySastrawi Indonesian morphological stemming
 - [x] Integrate with Elasticsearch WhitespaceAnalyzer
 - [x] Provide side-by-side preprocessing inspection utility
