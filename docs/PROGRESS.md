@@ -30,7 +30,7 @@ Living checklist tracking all 10 UAS evaluation components across 4 team members
 - [x] Create `wisata_custom` index with custom preprocessing fields
 - [x] Create `wisata_baseline` index with StandardAnalyzer
 - [x] Implement Okapi BM25 (k1=1.2, b=0.75)
-- [x] Implement LM Dirichlet (mu=2000)
+- [x] Implement LM Dirichlet (mu=500, tuned on ground-truth queries)
 - [x] Implement posting list introspection (tf, df, document pointers)
 
 ## 4. Query Expansion & Rocchio Feedback (10%) — Member 2 Lead
